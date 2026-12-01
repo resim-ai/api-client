@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/resim-ai/api-client/api"
@@ -85,6 +86,8 @@ const (
 	systemProjectKey                    = "project"
 	systemKey                           = "system"
 	systemArchitectureKey               = "architecture"
+	systemGPUTypeKey                    = "gpu-type"
+	systemInstanceFamiliesKey           = "instance-families"
 	systemGithubKey                     = "github"
 	//Defaults:
 	DefaultCPUs           = 4
@@ -110,6 +113,8 @@ func init() {
 	createSystemCmd.Flags().Int(systemMetricsBuildSharedMemoryMbKey, DefaultSharedMemoryMB, "The amount of shared memory in MB required to execute the metrics build (default: 64)")
 	createSystemCmd.Flags().Bool(systemGithubKey, false, "Whether to output format in github action friendly format")
 	createSystemCmd.Flags().String(systemArchitectureKey, "", "The architecture of the system: amd64 or arm64 are supported")
+	createSystemCmd.Flags().String(systemGPUTypeKey, "", "The GPU model the build and metrics build need when they request GPUs, for example t4, a10g, l4 or l40s")
+	createSystemCmd.Flags().String(systemInstanceFamiliesKey, "", "Comma-separated EC2 instance families the build and metrics build may run on, for example c7i,m7i")
 	createSystemCmd.Flags().SetNormalizeFunc(AliasNormalizeFunc)
 
 	updateSystemCmd.Flags().String(systemProjectKey, "", "The name or ID of the project the system belongs to")
@@ -127,6 +132,8 @@ func init() {
 	updateSystemCmd.Flags().Int(systemBuildSharedMemoryMBKey, DefaultSharedMemoryMB, "New value for the amount of shared memory in MB required to execute the build")
 	updateSystemCmd.Flags().Int(systemMetricsBuildSharedMemoryMbKey, DefaultSharedMemoryMB, "The amount of shared memory in MB required to execute the metrics build")
 	updateSystemCmd.Flags().String(systemArchitectureKey, "", "The architecture of the system: amd64 or arm64 are supported")
+	updateSystemCmd.Flags().String(systemGPUTypeKey, "", "New GPU model the build and metrics build need when they request GPUs. Pass an empty value to clear it")
+	updateSystemCmd.Flags().String(systemInstanceFamiliesKey, "", "New comma-separated EC2 instance families the build and metrics build may run on. Pass an empty value to clear them")
 	updateSystemCmd.Flags().SetNormalizeFunc(AliasNormalizeFunc)
 
 	getSystemCmd.Flags().String(systemProjectKey, "", "Get system associated with this project")
@@ -246,12 +253,29 @@ func updateSystem(ccmd *cobra.Command, args []string) {
 		architecture := parseArchitecture(viper.GetString(systemArchitectureKey))
 		updateSystemInput.Architecture = &architecture
 	}
+	if viper.IsSet(systemGPUTypeKey) {
+		updateSystemInput.GpuType = Ptr(viper.GetString(systemGPUTypeKey))
+	}
+	if viper.IsSet(systemInstanceFamiliesKey) {
+		updateSystemInput.InstanceFamilies = Ptr(parseInstanceFamilies(viper.GetString(systemInstanceFamiliesKey)))
+	}
 	response, err := Client.UpdateSystemWithResponse(context.Background(), projectID, systemID, updateSystemInput)
 	if err != nil {
 		log.Fatal("unable to update system:", err)
 	}
 	ValidateResponse(http.StatusOK, "unable to update system", response.HTTPResponse, response.Body)
 	fmt.Println("Updated system successfully!")
+}
+
+// parseInstanceFamilies splits a comma-separated list. An empty value gives an empty list.
+func parseInstanceFamilies(value string) []string {
+	families := []string{}
+	for _, family := range strings.Split(value, ",") {
+		if family = strings.TrimSpace(family); family != "" {
+			families = append(families, family)
+		}
+	}
+	return families
 }
 
 func parseArchitecture(architecture string) api.Architecture {
@@ -329,6 +353,12 @@ func createSystem(cmd *cobra.Command, args []string) {
 	if viper.IsSet(systemArchitectureKey) {
 		architecture := parseArchitecture(viper.GetString(systemArchitectureKey))
 		body.Architecture = &architecture
+	}
+	if gpuType := viper.GetString(systemGPUTypeKey); gpuType != "" {
+		body.GpuType = &gpuType
+	}
+	if families := parseInstanceFamilies(viper.GetString(systemInstanceFamiliesKey)); len(families) > 0 {
+		body.InstanceFamilies = &families
 	}
 
 	response, err := Client.CreateSystemWithResponse(context.Background(), projectID, body)

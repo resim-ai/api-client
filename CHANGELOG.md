@@ -2,6 +2,11 @@
 
 ## ReSim CLI
 
+### v1.5.0 - Unreleased
+
+- Adds `--gpu-type` and `--instance-families` to `systems create` and `systems update`. `--gpu-type` names the GPU model the build and metrics build need when they request GPUs (for example `t4`, `a10g`, `l4`, `l40s`); `--instance-families` takes a comma-separated list of EC2 instance families (for example `c7i,m7i`). On update, omitting a flag keeps the stored value and an empty value clears it. `systems get` and `systems list` output include `gpu_type` and `instance_families`.
+- Regenerates the Go API client from the current API spec.
+
 ### v1.4.1 - November 18, 2026
 
 - `batch supervise`, `workflows runs supervise` and `batch rerun` wait up to 15 minutes, rather than one minute, for a finished batch to finish cleaning up before it can be rerun. Supervise no longer gives up on a rerun with `max retries reached` when cleanup is slow. (#248)

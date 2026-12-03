@@ -70,6 +70,12 @@ var (
 		Long:  ``,
 		Run:   systemMetricsBuilds,
 	}
+	systemsInstanceFamiliesCmd = &cobra.Command{
+		Use:   "instance-families",
+		Short: "instance-families - Lists the instance families your organization can use in --instance-families",
+		Long:  ``,
+		Run:   listInstanceFamilies,
+	}
 )
 
 const (
@@ -114,7 +120,7 @@ func init() {
 	createSystemCmd.Flags().Bool(systemGithubKey, false, "Whether to output format in github action friendly format")
 	createSystemCmd.Flags().String(systemArchitectureKey, "", "The architecture of the system: amd64 or arm64 are supported")
 	createSystemCmd.Flags().String(systemGPUTypeKey, "", "The GPU model the build and metrics build need when they request GPUs, for example t4, a10g, l4 or l40s")
-	createSystemCmd.Flags().String(systemInstanceFamiliesKey, "", "Comma-separated EC2 instance families the build and metrics build may run on, for example c7i,m7i")
+	createSystemCmd.Flags().String(systemInstanceFamiliesKey, "", "Comma-separated EC2 instance families the build and metrics build may run on, for example c7i,m7i. Run 'signalflag systems instance-families' to list them")
 	createSystemCmd.Flags().SetNormalizeFunc(AliasNormalizeFunc)
 
 	updateSystemCmd.Flags().String(systemProjectKey, "", "The name or ID of the project the system belongs to")
@@ -133,7 +139,7 @@ func init() {
 	updateSystemCmd.Flags().Int(systemMetricsBuildSharedMemoryMbKey, DefaultSharedMemoryMB, "The amount of shared memory in MB required to execute the metrics build")
 	updateSystemCmd.Flags().String(systemArchitectureKey, "", "The architecture of the system: amd64 or arm64 are supported")
 	updateSystemCmd.Flags().String(systemGPUTypeKey, "", "New GPU model the build and metrics build need when they request GPUs. Pass an empty value to clear it")
-	updateSystemCmd.Flags().String(systemInstanceFamiliesKey, "", "New comma-separated EC2 instance families the build and metrics build may run on. Pass an empty value to clear them")
+	updateSystemCmd.Flags().String(systemInstanceFamiliesKey, "", "New comma-separated EC2 instance families the build and metrics build may run on. Pass an empty value to clear them. Run 'signalflag systems instance-families' to list them")
 	updateSystemCmd.Flags().SetNormalizeFunc(AliasNormalizeFunc)
 
 	getSystemCmd.Flags().String(systemProjectKey, "", "Get system associated with this project")
@@ -179,6 +185,7 @@ func init() {
 	systemCmd.AddCommand(systemsBuildsCmd)
 	systemCmd.AddCommand(systemsExperiencesCmd)
 	systemCmd.AddCommand(systemsMetricsBuildsCmd)
+	systemCmd.AddCommand(systemsInstanceFamiliesCmd)
 
 	rootCmd.AddCommand(systemCmd)
 }
@@ -318,6 +325,18 @@ func listSystems(cmd *cobra.Command, args []string) {
 		}
 	}
 	OutputJson(allSystems)
+}
+
+func listInstanceFamilies(cmd *cobra.Command, args []string) {
+	response, err := Client.ListInstanceFamiliesWithResponse(context.Background())
+	if err != nil {
+		log.Fatal("failed to list instance families:", err)
+	}
+	ValidateResponse(http.StatusOK, "failed to list instance families", response.HTTPResponse, response.Body)
+	if response.JSON200 == nil {
+		log.Fatal("no instance families")
+	}
+	OutputJson(response.JSON200.InstanceFamilies)
 }
 
 func createSystem(cmd *cobra.Command, args []string) {

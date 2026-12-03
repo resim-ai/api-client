@@ -5,6 +5,7 @@
 ### v1.5.0 - Unreleased
 
 - Adds `--gpu-type` and `--instance-families` to `systems create` and `systems update`. `--gpu-type` names the GPU model the build and metrics build need when they request GPUs (for example `t4`, `a10g`, `l4`, `l40s`); `--instance-families` takes a comma-separated list of EC2 instance families (for example `c7i,m7i`). On update, omitting a flag keeps the stored value and an empty value clears it. `systems get` and `systems list` output include `gpu_type` and `instance_families`.
+- Adds `systems instance-families`, which lists the instance families your organization can use in `--instance-families`, with each family's architecture, category, and processor or GPU type.
 - Regenerates the Go API client from the current API spec.
 
 ### v1.4.1 - November 18, 2026

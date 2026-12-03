@@ -126,6 +126,14 @@ const (
 	UNSUPPORTEDLOCATION    GetExperienceFileUrlOutputUnavailableReason = "UNSUPPORTED_LOCATION"
 )
 
+// Defines values for InstanceFamilyCategory.
+const (
+	COMPUTEOPTIMIZED InstanceFamilyCategory = "COMPUTE_OPTIMIZED"
+	GENERALPURPOSE   InstanceFamilyCategory = "GENERAL_PURPOSE"
+	GPU              InstanceFamilyCategory = "GPU"
+	MEMORYOPTIMIZED  InstanceFamilyCategory = "MEMORY_OPTIMIZED"
+)
+
 // Defines values for JobStatus.
 const (
 	JobStatusCANCELLED         JobStatus = "CANCELLED"
@@ -1581,6 +1589,26 @@ type GetWorkflowSuiteOutput struct {
 	TestSuiteID TestSuiteID `json:"testSuiteID" yaml:"testSuiteID"`
 }
 
+// InstanceFamily defines model for instanceFamily.
+type InstanceFamily struct {
+	Architecture Architecture `json:"architecture" yaml:"architecture"`
+
+	// Category The kind of workload the family is designed for.
+	Category InstanceFamilyCategory `json:"category" yaml:"category"`
+
+	// GpuType The GPU model, for GPU families. It is a valid `gpuType` for a system.
+	GpuType *string `json:"gpuType,omitempty" yaml:"gpuType,omitempty"`
+
+	// Name The family name to use in a system's `instanceFamilies`, for example `c7i`.
+	Name string `json:"name" yaml:"name"`
+
+	// Processor The CPU maker, for CPU families. One of `AMD`, `Intel` or `Graviton`.
+	Processor *string `json:"processor,omitempty" yaml:"processor,omitempty"`
+}
+
+// InstanceFamilyCategory The kind of workload the family is designed for.
+type InstanceFamilyCategory string
+
 // Job defines model for job.
 type Job struct {
 	BatchID                        *BatchID               `json:"batchID,omitempty" yaml:"batchID,omitempty"`
@@ -1955,6 +1983,11 @@ type ListExperiencesOutput struct {
 	Experiences   *[]Experience `json:"experiences,omitempty" yaml:"experiences,omitempty"`
 	NextPageToken *string       `json:"nextPageToken,omitempty" yaml:"nextPageToken,omitempty"`
 	Total         *int          `json:"total,omitempty" yaml:"total,omitempty"`
+}
+
+// ListInstanceFamiliesOutput defines model for listInstanceFamiliesOutput.
+type ListInstanceFamiliesOutput struct {
+	InstanceFamilies []InstanceFamily `json:"instanceFamilies" yaml:"instanceFamilies"`
 }
 
 // ListJobEventTagsOutput defines model for listJobEventTagsOutput.
@@ -4917,6 +4950,9 @@ type ClientInterface interface {
 	// Health request
 	Health(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListInstanceFamilies request
+	ListInstanceFamilies(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListPoolLabels request
 	ListPoolLabels(ctx context.Context, params *ListPoolLabelsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -5809,6 +5845,18 @@ func (c *Client) SearchBranches(ctx context.Context, params *SearchBranchesParam
 
 func (c *Client) Health(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewHealthRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListInstanceFamilies(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListInstanceFamiliesRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -9614,6 +9662,33 @@ func NewHealthRequest(server string) (*http.Request, error) {
 	}
 
 	operationPath := fmt.Sprintf("/health")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListInstanceFamiliesRequest generates requests for ListInstanceFamilies
+func NewListInstanceFamiliesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/instanceFamilies")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -21306,6 +21381,9 @@ type ClientWithResponsesInterface interface {
 	// HealthWithResponse request
 	HealthWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*HealthResponse, error)
 
+	// ListInstanceFamiliesWithResponse request
+	ListInstanceFamiliesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListInstanceFamiliesResponse, error)
+
 	// ListPoolLabelsWithResponse request
 	ListPoolLabelsWithResponse(ctx context.Context, params *ListPoolLabelsParams, reqEditors ...RequestEditorFn) (*ListPoolLabelsResponse, error)
 
@@ -22425,6 +22503,31 @@ func (r HealthResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r HealthResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ListInstanceFamiliesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *ListInstanceFamiliesOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
+}
+
+// Status returns HTTPResponse.Status
+func (r ListInstanceFamiliesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListInstanceFamiliesResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -27195,6 +27298,15 @@ func (c *ClientWithResponses) HealthWithResponse(ctx context.Context, reqEditors
 	return ParseHealthResponse(rsp)
 }
 
+// ListInstanceFamiliesWithResponse request returning *ListInstanceFamiliesResponse
+func (c *ClientWithResponses) ListInstanceFamiliesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListInstanceFamiliesResponse, error) {
+	rsp, err := c.ListInstanceFamilies(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListInstanceFamiliesResponse(rsp)
+}
+
 // ListPoolLabelsWithResponse request returning *ListPoolLabelsResponse
 func (c *ClientWithResponses) ListPoolLabelsWithResponse(ctx context.Context, params *ListPoolLabelsParams, reqEditors ...RequestEditorFn) (*ListPoolLabelsResponse, error) {
 	rsp, err := c.ListPoolLabels(ctx, params, reqEditors...)
@@ -30089,6 +30201,53 @@ func ParseHealthResponse(rsp *http.Response) (*HealthResponse, error) {
 	response := &HealthResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseListInstanceFamiliesResponse parses an HTTP response from a ListInstanceFamiliesWithResponse call
+func ParseListInstanceFamiliesResponse(rsp *http.Response) (*ListInstanceFamiliesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListInstanceFamiliesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ListInstanceFamiliesOutput
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil

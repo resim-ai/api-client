@@ -12355,6 +12355,79 @@ func (_c *ClientWithResponsesInterface_ListExperiencesWithResponse_Call) RunAndR
 	return _c
 }
 
+// ListInstanceFamiliesWithResponse provides a mock function with given fields: ctx, reqEditors
+func (_m *ClientWithResponsesInterface) ListInstanceFamiliesWithResponse(ctx context.Context, reqEditors ...api.RequestEditorFn) (*api.ListInstanceFamiliesResponse, error) {
+	_va := make([]interface{}, len(reqEditors))
+	for _i := range reqEditors {
+		_va[_i] = reqEditors[_i]
+	}
+	var _ca []interface{}
+	_ca = append(_ca, ctx)
+	_ca = append(_ca, _va...)
+	ret := _m.Called(_ca...)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListInstanceFamiliesWithResponse")
+	}
+
+	var r0 *api.ListInstanceFamiliesResponse
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, ...api.RequestEditorFn) (*api.ListInstanceFamiliesResponse, error)); ok {
+		return rf(ctx, reqEditors...)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, ...api.RequestEditorFn) *api.ListInstanceFamiliesResponse); ok {
+		r0 = rf(ctx, reqEditors...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*api.ListInstanceFamiliesResponse)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, ...api.RequestEditorFn) error); ok {
+		r1 = rf(ctx, reqEditors...)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// ClientWithResponsesInterface_ListInstanceFamiliesWithResponse_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListInstanceFamiliesWithResponse'
+type ClientWithResponsesInterface_ListInstanceFamiliesWithResponse_Call struct {
+	*mock.Call
+}
+
+// ListInstanceFamiliesWithResponse is a helper method to define mock.On call
+//   - ctx context.Context
+//   - reqEditors ...api.RequestEditorFn
+func (_e *ClientWithResponsesInterface_Expecter) ListInstanceFamiliesWithResponse(ctx interface{}, reqEditors ...interface{}) *ClientWithResponsesInterface_ListInstanceFamiliesWithResponse_Call {
+	return &ClientWithResponsesInterface_ListInstanceFamiliesWithResponse_Call{Call: _e.mock.On("ListInstanceFamiliesWithResponse",
+		append([]interface{}{ctx}, reqEditors...)...)}
+}
+
+func (_c *ClientWithResponsesInterface_ListInstanceFamiliesWithResponse_Call) Run(run func(ctx context.Context, reqEditors ...api.RequestEditorFn)) *ClientWithResponsesInterface_ListInstanceFamiliesWithResponse_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		variadicArgs := make([]api.RequestEditorFn, len(args)-1)
+		for i, a := range args[1:] {
+			if a != nil {
+				variadicArgs[i] = a.(api.RequestEditorFn)
+			}
+		}
+		run(args[0].(context.Context), variadicArgs...)
+	})
+	return _c
+}
+
+func (_c *ClientWithResponsesInterface_ListInstanceFamiliesWithResponse_Call) Return(_a0 *api.ListInstanceFamiliesResponse, _a1 error) *ClientWithResponsesInterface_ListInstanceFamiliesWithResponse_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *ClientWithResponsesInterface_ListInstanceFamiliesWithResponse_Call) RunAndReturn(run func(context.Context, ...api.RequestEditorFn) (*api.ListInstanceFamiliesResponse, error)) *ClientWithResponsesInterface_ListInstanceFamiliesWithResponse_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ListJobLogsForJobWithResponse provides a mock function with given fields: ctx, projectID, batchID, jobID, params, reqEditors
 func (_m *ClientWithResponsesInterface) ListJobLogsForJobWithResponse(ctx context.Context, projectID uuid.UUID, batchID uuid.UUID, jobID uuid.UUID, params *api.ListJobLogsForJobParams, reqEditors ...api.RequestEditorFn) (*api.ListJobLogsForJobResponse, error) {
 	_va := make([]interface{}, len(reqEditors))

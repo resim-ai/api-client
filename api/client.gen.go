@@ -19,7 +19,8 @@ import (
 )
 
 const (
-	OAuthScopes = "OAuth.Scopes"
+	APIKeyScopes = "APIKey.Scopes"
+	OAuthScopes  = "OAuth.Scopes"
 )
 
 // Defines values for AgentActivity.
@@ -125,6 +126,14 @@ const (
 	UNSUPPORTEDLOCATION    GetExperienceFileUrlOutputUnavailableReason = "UNSUPPORTED_LOCATION"
 )
 
+// Defines values for InstanceFamilyCategory.
+const (
+	COMPUTEOPTIMIZED InstanceFamilyCategory = "COMPUTE_OPTIMIZED"
+	GENERALPURPOSE   InstanceFamilyCategory = "GENERAL_PURPOSE"
+	GPU              InstanceFamilyCategory = "GPU"
+	MEMORYOPTIMIZED  InstanceFamilyCategory = "MEMORY_OPTIMIZED"
+)
+
 // Defines values for JobStatus.
 const (
 	JobStatusCANCELLED         JobStatus = "CANCELLED"
@@ -226,6 +235,14 @@ const (
 	WEBAPP TriggeredVia = "WEBAPP"
 )
 
+// Defines values for UsageGroupBy.
+const (
+	UsageGroupByBatch     UsageGroupBy = "batch"
+	UsageGroupByProject   UsageGroupBy = "project"
+	UsageGroupBySystem    UsageGroupBy = "system"
+	UsageGroupByTestSuite UsageGroupBy = "testSuite"
+)
+
 // Defines values for ListPoolLabelUtilizationParamsInterval.
 const (
 	ListPoolLabelUtilizationParamsIntervalDay  ListPoolLabelUtilizationParamsInterval = "day"
@@ -263,6 +280,17 @@ const (
 	ListExperienceTagsParamsOrderById        ListExperienceTagsParamsOrderBy = "id"
 	ListExperienceTagsParamsOrderByRank      ListExperienceTagsParamsOrderBy = "rank"
 	ListExperienceTagsParamsOrderByTimestamp ListExperienceTagsParamsOrderBy = "timestamp"
+)
+
+// Defines values for GetUsageParamsOrderBy.
+const (
+	GetUsageParamsOrderByBatchCount       GetUsageParamsOrderBy = "batchCount"
+	GetUsageParamsOrderByCpu              GetUsageParamsOrderBy = "cpu"
+	GetUsageParamsOrderByGpu              GetUsageParamsOrderBy = "gpu"
+	GetUsageParamsOrderByLastBatchCreated GetUsageParamsOrderBy = "lastBatchCreated"
+	GetUsageParamsOrderByMemory           GetUsageParamsOrderBy = "memory"
+	GetUsageParamsOrderByName             GetUsageParamsOrderBy = "name"
+	GetUsageParamsOrderByOrchestration    GetUsageParamsOrderBy = "orchestration"
 )
 
 // AddAssetsToBuildInput defines model for addAssetsToBuildInput.
@@ -1103,17 +1131,23 @@ type CreateProjectInput struct {
 
 // CreateSystemInput defines model for createSystemInput.
 type CreateSystemInput struct {
-	Architecture               *Architecture `json:"architecture,omitempty" yaml:"architecture,omitempty"`
-	BuildGpus                  int           `json:"build_gpus" yaml:"build_gpus"`
-	BuildMemoryMib             int           `json:"build_memory_mib" yaml:"build_memory_mib"`
-	BuildSharedMemoryMb        int           `json:"build_shared_memory_mb" yaml:"build_shared_memory_mb"`
-	BuildVcpus                 int           `json:"build_vcpus" yaml:"build_vcpus"`
-	Description                string        `json:"description" yaml:"description"`
-	MetricsBuildGpus           *int          `json:"metrics_build_gpus" yaml:"metrics_build_gpus"`
-	MetricsBuildMemoryMib      *int          `json:"metrics_build_memory_mib" yaml:"metrics_build_memory_mib"`
-	MetricsBuildSharedMemoryMb *int          `json:"metrics_build_shared_memory_mb" yaml:"metrics_build_shared_memory_mb"`
-	MetricsBuildVcpus          *int          `json:"metrics_build_vcpus" yaml:"metrics_build_vcpus"`
-	Name                       string        `json:"name" yaml:"name"`
+	Architecture        *Architecture `json:"architecture,omitempty" yaml:"architecture,omitempty"`
+	BuildGpus           int           `json:"build_gpus" yaml:"build_gpus"`
+	BuildMemoryMib      int           `json:"build_memory_mib" yaml:"build_memory_mib"`
+	BuildSharedMemoryMb int           `json:"build_shared_memory_mb" yaml:"build_shared_memory_mb"`
+	BuildVcpus          int           `json:"build_vcpus" yaml:"build_vcpus"`
+	Description         string        `json:"description" yaml:"description"`
+
+	// GpuType The GPU model the build and metrics build need when they request GPUs, as the lowercase name AWS uses (for example `t4`, `a10g`, `l4`, `l40s`). Omit to accept any GPU the organization may use.
+	GpuType *string `json:"gpu_type,omitempty" yaml:"gpu_type,omitempty"`
+
+	// InstanceFamilies EC2 instance families (for example `c7i`, `m7i`) the build and metrics build may run on. Omit or leave empty to accept any family the organization may use.
+	InstanceFamilies           *[]string `json:"instance_families,omitempty" yaml:"instance_families,omitempty"`
+	MetricsBuildGpus           *int      `json:"metrics_build_gpus" yaml:"metrics_build_gpus"`
+	MetricsBuildMemoryMib      *int      `json:"metrics_build_memory_mib" yaml:"metrics_build_memory_mib"`
+	MetricsBuildSharedMemoryMb *int      `json:"metrics_build_shared_memory_mb" yaml:"metrics_build_shared_memory_mb"`
+	MetricsBuildVcpus          *int      `json:"metrics_build_vcpus" yaml:"metrics_build_vcpus"`
+	Name                       string    `json:"name" yaml:"name"`
 }
 
 // CreateTestSuiteInput defines model for createTestSuiteInput.
@@ -1301,6 +1335,15 @@ type EntityRun struct {
 type EnvironmentVariable struct {
 	Name  string `json:"name" yaml:"name"`
 	Value string `json:"value" yaml:"value"`
+}
+
+// ErrorResponse Body of an error response. A 429 sent because the service is at capacity has no body.
+type ErrorResponse struct {
+	// Code Machine-readable cause, set on some errors only. `ORG_SUSPENDED` (402) means the organization's access is suspended because its credits are used up. `TIER_TIMEOUT_EXCEEDED` (403) means an experience's container timeout is above the tier's cap. `TIER_GPU_NOT_ALLOWED` (403) means the system asks for GPUs, which the tier does not allow. `NO_ALLOWED_INSTANCE` (403) means none of the instance types the organization may use meets the system's CPU, memory, GPU, GPU type and instance family requirements. `TIER_CONCURRENCY_LIMIT` (429) means the organization is running as many batches as its tier allows, with light batches counted against a separate limit.
+	Code *string `json:"code,omitempty" yaml:"code,omitempty"`
+
+	// Message What went wrong, written for people. The wording can change, so match on `code` or the status instead of parsing it.
+	Message string `json:"message" yaml:"message"`
 }
 
 // Event defines model for event.
@@ -1545,6 +1588,26 @@ type GetWorkflowSuiteOutput struct {
 	Enabled     Enabled     `json:"enabled" yaml:"enabled"`
 	TestSuiteID TestSuiteID `json:"testSuiteID" yaml:"testSuiteID"`
 }
+
+// InstanceFamily defines model for instanceFamily.
+type InstanceFamily struct {
+	Architecture Architecture `json:"architecture" yaml:"architecture"`
+
+	// Category The kind of workload the family is designed for.
+	Category InstanceFamilyCategory `json:"category" yaml:"category"`
+
+	// GpuType The GPU model, for GPU families. It is a valid `gpuType` for a system.
+	GpuType *string `json:"gpuType,omitempty" yaml:"gpuType,omitempty"`
+
+	// Name The family name to use in a system's `instanceFamilies`, for example `c7i`.
+	Name string `json:"name" yaml:"name"`
+
+	// Processor The CPU maker, for CPU families. One of `AMD`, `Intel` or `Graviton`.
+	Processor *string `json:"processor,omitempty" yaml:"processor,omitempty"`
+}
+
+// InstanceFamilyCategory The kind of workload the family is designed for.
+type InstanceFamilyCategory string
 
 // Job defines model for job.
 type Job struct {
@@ -1922,6 +1985,11 @@ type ListExperiencesOutput struct {
 	Total         *int          `json:"total,omitempty" yaml:"total,omitempty"`
 }
 
+// ListInstanceFamiliesOutput defines model for listInstanceFamiliesOutput.
+type ListInstanceFamiliesOutput struct {
+	InstanceFamilies []InstanceFamily `json:"instanceFamilies" yaml:"instanceFamilies"`
+}
+
 // ListJobEventTagsOutput defines model for listJobEventTagsOutput.
 type ListJobEventTagsOutput struct {
 	EventTags     *[]string `json:"eventTags,omitempty" yaml:"eventTags,omitempty"`
@@ -2015,6 +2083,12 @@ type ListPoolLabelsOutput struct {
 type ListProjectsOutput struct {
 	NextPageToken *string    `json:"nextPageToken,omitempty" yaml:"nextPageToken,omitempty"`
 	Projects      *[]Project `json:"projects,omitempty" yaml:"projects,omitempty"`
+}
+
+// ListPublishedServicesOutput defines model for listPublishedServicesOutput.
+type ListPublishedServicesOutput struct {
+	NextPageToken     *string            `json:"nextPageToken,omitempty" yaml:"nextPageToken,omitempty"`
+	PublishedServices []PublishedService `json:"publishedServices" yaml:"publishedServices"`
 }
 
 // ListReportLogsOutput defines model for listReportLogsOutput.
@@ -2451,6 +2525,61 @@ type Project struct {
 // ProjectID defines model for projectID.
 type ProjectID = openapi_types.UUID
 
+// PublishedService defines model for publishedService.
+type PublishedService struct {
+	// HeldAssignments Assignments consumers hold on assignable instances.
+	HeldAssignments int                            `json:"heldAssignments" yaml:"heldAssignments"`
+	Instances       PublishedServiceInstanceCounts `json:"instances" yaml:"instances"`
+
+	// Name The published name consumers reference with `publishedService`.
+	Name string `json:"name" yaml:"name"`
+
+	// Publishers The batches publishing this name, oldest first.
+	Publishers []PublishedServicePublisher `json:"publishers" yaml:"publishers"`
+
+	// UsingConsumers Consumer batches holding assignments to this service.
+	UsingConsumers []PublishedServiceUsingConsumer `json:"usingConsumers" yaml:"usingConsumers"`
+
+	// WaitingConsumers Consumer batches whose pools are waiting for this service.
+	WaitingConsumers []PublishedServiceWaitingConsumer `json:"waitingConsumers" yaml:"waitingConsumers"`
+}
+
+// PublishedServiceInstanceCounts defines model for publishedServiceInstanceCounts.
+type PublishedServiceInstanceCounts struct {
+	// Assignable Running instances that have reported an address and are not draining.
+	Assignable int `json:"assignable" yaml:"assignable"`
+
+	// Draining Running instances that take no new assignments.
+	Draining int `json:"draining" yaml:"draining"`
+
+	// Running Instances running across every publishing batch.
+	Running int `json:"running" yaml:"running"`
+}
+
+// PublishedServicePublisher defines model for publishedServicePublisher.
+type PublishedServicePublisher struct {
+	BatchID BatchID `json:"batchID" yaml:"batchID"`
+	BuildID BuildID `json:"buildID" yaml:"buildID"`
+
+	// InstancesMax The maximum instance count from the batch's blueprint. Absent if the blueprint could not be loaded.
+	InstancesMax *int `json:"instancesMax,omitempty" yaml:"instancesMax,omitempty"`
+
+	// InstancesMin The minimum instance count from the batch's blueprint. Absent if the blueprint could not be loaded.
+	InstancesMin *int `json:"instancesMin,omitempty" yaml:"instancesMin,omitempty"`
+}
+
+// PublishedServiceUsingConsumer defines model for publishedServiceUsingConsumer.
+type PublishedServiceUsingConsumer struct {
+	BatchID         BatchID `json:"batchID" yaml:"batchID"`
+	HeldAssignments int     `json:"heldAssignments" yaml:"heldAssignments"`
+}
+
+// PublishedServiceWaitingConsumer defines model for publishedServiceWaitingConsumer.
+type PublishedServiceWaitingConsumer struct {
+	BatchID BatchID `json:"batchID" yaml:"batchID"`
+	Reason  string  `json:"reason" yaml:"reason"`
+}
+
 // ReferenceBatchSummary defines model for referenceBatchSummary.
 type ReferenceBatchSummary struct {
 	FixedTests int64 `json:"fixedTests" yaml:"fixedTests"`
@@ -2490,23 +2619,6 @@ type Report struct {
 
 // ReportID defines model for reportID.
 type ReportID = openapi_types.UUID
-
-// ReportInput defines model for reportInput.
-type ReportInput struct {
-	AssociatedAccount       *AssociatedAccount       `json:"associatedAccount,omitempty" yaml:"associatedAccount,omitempty"`
-	BranchID                BranchID                 `json:"branchID" yaml:"branchID"`
-	EndTimestamp            *Timestamp               `json:"endTimestamp,omitempty" yaml:"endTimestamp,omitempty"`
-	Features                *BatchFeatures           `json:"features,omitempty" yaml:"features,omitempty"`
-	MetricsBuildID          MetricsBuildID           `json:"metricsBuildID" yaml:"metricsBuildID"`
-	MetricsSetName          *MetricsSetName          `json:"metricsSetName" yaml:"metricsSetName"`
-	Name                    *Name                    `json:"name,omitempty" yaml:"name,omitempty"`
-	PoolLabels              *PoolLabels              `json:"poolLabels,omitempty" yaml:"poolLabels,omitempty"`
-	RespectRevisionBoundary *RespectRevisionBoundary `json:"respectRevisionBoundary,omitempty" yaml:"respectRevisionBoundary,omitempty"`
-	StartTimestamp          Timestamp                `json:"startTimestamp" yaml:"startTimestamp"`
-	TestSuiteID             TestSuiteID              `json:"testSuiteID" yaml:"testSuiteID"`
-	TestSuiteRevision       *TestSuiteRevision       `json:"testSuiteRevision,omitempty" yaml:"testSuiteRevision,omitempty"`
-	TriggeredVia            *TriggeredVia            `json:"triggeredVia,omitempty" yaml:"triggeredVia,omitempty"`
-}
 
 // ReportLog defines model for reportLog.
 type ReportLog struct {
@@ -2625,30 +2737,36 @@ type SweepParameter struct {
 
 // System defines model for system.
 type System struct {
-	Architecture               Architecture `json:"architecture" yaml:"architecture"`
-	Archived                   Archived     `json:"archived" yaml:"archived"`
-	BuildGpus                  int          `json:"build_gpus" yaml:"build_gpus"`
-	BuildMemoryMib             int          `json:"build_memory_mib" yaml:"build_memory_mib"`
-	BuildSharedMemoryMb        int          `json:"build_shared_memory_mb" yaml:"build_shared_memory_mb"`
-	BuildVcpus                 int          `json:"build_vcpus" yaml:"build_vcpus"`
-	CreationTimestamp          Timestamp    `json:"creationTimestamp" yaml:"creationTimestamp"`
-	Description                string       `json:"description" yaml:"description"`
-	MetricsBuildGpus           *int         `json:"metrics_build_gpus" yaml:"metrics_build_gpus"`
-	MetricsBuildMemoryMib      *int         `json:"metrics_build_memory_mib" yaml:"metrics_build_memory_mib"`
-	MetricsBuildSharedMemoryMb *int         `json:"metrics_build_shared_memory_mb" yaml:"metrics_build_shared_memory_mb"`
-	MetricsBuildVcpus          *int         `json:"metrics_build_vcpus" yaml:"metrics_build_vcpus"`
-	Name                       string       `json:"name" yaml:"name"`
-	NumBatches                 int          `json:"numBatches" yaml:"numBatches"`
-	NumBuilds                  int          `json:"numBuilds" yaml:"numBuilds"`
-	NumExperiences             int          `json:"numExperiences" yaml:"numExperiences"`
-	NumMetricsBuilds           int          `json:"numMetricsBuilds" yaml:"numMetricsBuilds"`
-	NumTestSuites              int          `json:"numTestSuites" yaml:"numTestSuites"`
-	OrgID                      OrgID        `json:"orgID" yaml:"orgID"`
-	ProjectID                  ProjectID    `json:"projectID" yaml:"projectID"`
-	SystemID                   SystemID     `json:"systemID" yaml:"systemID"`
-	UpdateTimestamp            Timestamp    `json:"updateTimestamp" yaml:"updateTimestamp"`
-	UpdateUserID               UserID       `json:"updateUserID" yaml:"updateUserID"`
-	UserID                     UserID       `json:"userID" yaml:"userID"`
+	Architecture        Architecture `json:"architecture" yaml:"architecture"`
+	Archived            Archived     `json:"archived" yaml:"archived"`
+	BuildGpus           int          `json:"build_gpus" yaml:"build_gpus"`
+	BuildMemoryMib      int          `json:"build_memory_mib" yaml:"build_memory_mib"`
+	BuildSharedMemoryMb int          `json:"build_shared_memory_mb" yaml:"build_shared_memory_mb"`
+	BuildVcpus          int          `json:"build_vcpus" yaml:"build_vcpus"`
+	CreationTimestamp   Timestamp    `json:"creationTimestamp" yaml:"creationTimestamp"`
+	Description         string       `json:"description" yaml:"description"`
+
+	// GpuType The GPU model the build and metrics build need when they request GPUs, or null for any GPU the organization may use.
+	GpuType *string `json:"gpu_type" yaml:"gpu_type"`
+
+	// InstanceFamilies EC2 instance families the build and metrics build may run on. Empty means any family the organization may use.
+	InstanceFamilies           *[]string `json:"instance_families,omitempty" yaml:"instance_families,omitempty"`
+	MetricsBuildGpus           *int      `json:"metrics_build_gpus" yaml:"metrics_build_gpus"`
+	MetricsBuildMemoryMib      *int      `json:"metrics_build_memory_mib" yaml:"metrics_build_memory_mib"`
+	MetricsBuildSharedMemoryMb *int      `json:"metrics_build_shared_memory_mb" yaml:"metrics_build_shared_memory_mb"`
+	MetricsBuildVcpus          *int      `json:"metrics_build_vcpus" yaml:"metrics_build_vcpus"`
+	Name                       string    `json:"name" yaml:"name"`
+	NumBatches                 int       `json:"numBatches" yaml:"numBatches"`
+	NumBuilds                  int       `json:"numBuilds" yaml:"numBuilds"`
+	NumExperiences             int       `json:"numExperiences" yaml:"numExperiences"`
+	NumMetricsBuilds           int       `json:"numMetricsBuilds" yaml:"numMetricsBuilds"`
+	NumTestSuites              int       `json:"numTestSuites" yaml:"numTestSuites"`
+	OrgID                      OrgID     `json:"orgID" yaml:"orgID"`
+	ProjectID                  ProjectID `json:"projectID" yaml:"projectID"`
+	SystemID                   SystemID  `json:"systemID" yaml:"systemID"`
+	UpdateTimestamp            Timestamp `json:"updateTimestamp" yaml:"updateTimestamp"`
+	UpdateUserID               UserID    `json:"updateUserID" yaml:"updateUserID"`
+	UserID                     UserID    `json:"userID" yaml:"userID"`
 }
 
 // SystemID defines model for systemID.
@@ -2878,17 +2996,23 @@ type UpdateProjectInput struct {
 
 // UpdateSystemInput defines model for updateSystemInput.
 type UpdateSystemInput struct {
-	Architecture               *Architecture `json:"architecture,omitempty" yaml:"architecture,omitempty"`
-	BuildGpus                  *int          `json:"build_gpus,omitempty" yaml:"build_gpus,omitempty"`
-	BuildMemoryMib             *int          `json:"build_memory_mib,omitempty" yaml:"build_memory_mib,omitempty"`
-	BuildSharedMemoryMb        *int          `json:"build_shared_memory_mb,omitempty" yaml:"build_shared_memory_mb,omitempty"`
-	BuildVcpus                 *int          `json:"build_vcpus,omitempty" yaml:"build_vcpus,omitempty"`
-	Description                *string       `json:"description,omitempty" yaml:"description,omitempty"`
-	MetricsBuildGpus           *int          `json:"metrics_build_gpus" yaml:"metrics_build_gpus"`
-	MetricsBuildMemoryMib      *int          `json:"metrics_build_memory_mib" yaml:"metrics_build_memory_mib"`
-	MetricsBuildSharedMemoryMb *int          `json:"metrics_build_shared_memory_mb" yaml:"metrics_build_shared_memory_mb"`
-	MetricsBuildVcpus          *int          `json:"metrics_build_vcpus" yaml:"metrics_build_vcpus"`
-	Name                       *string       `json:"name,omitempty" yaml:"name,omitempty"`
+	Architecture        *Architecture `json:"architecture,omitempty" yaml:"architecture,omitempty"`
+	BuildGpus           *int          `json:"build_gpus,omitempty" yaml:"build_gpus,omitempty"`
+	BuildMemoryMib      *int          `json:"build_memory_mib,omitempty" yaml:"build_memory_mib,omitempty"`
+	BuildSharedMemoryMb *int          `json:"build_shared_memory_mb,omitempty" yaml:"build_shared_memory_mb,omitempty"`
+	BuildVcpus          *int          `json:"build_vcpus,omitempty" yaml:"build_vcpus,omitempty"`
+	Description         *string       `json:"description,omitempty" yaml:"description,omitempty"`
+
+	// GpuType The GPU model the build and metrics build need when they request GPUs. Omit to leave it unchanged; an empty string clears it.
+	GpuType *string `json:"gpu_type,omitempty" yaml:"gpu_type,omitempty"`
+
+	// InstanceFamilies EC2 instance families the build and metrics build may run on. Omit to leave them unchanged; an empty list clears them.
+	InstanceFamilies           *[]string `json:"instance_families,omitempty" yaml:"instance_families,omitempty"`
+	MetricsBuildGpus           *int      `json:"metrics_build_gpus" yaml:"metrics_build_gpus"`
+	MetricsBuildMemoryMib      *int      `json:"metrics_build_memory_mib" yaml:"metrics_build_memory_mib"`
+	MetricsBuildSharedMemoryMb *int      `json:"metrics_build_shared_memory_mb" yaml:"metrics_build_shared_memory_mb"`
+	MetricsBuildVcpus          *int      `json:"metrics_build_vcpus" yaml:"metrics_build_vcpus"`
+	Name                       *string   `json:"name,omitempty" yaml:"name,omitempty"`
 }
 
 // UpdateWorkflowInput defines model for updateWorkflowInput.
@@ -2919,6 +3043,40 @@ type UpdateWorkflowSuitesInput struct {
 // UpdateWorkflowSuitesOutput defines model for updateWorkflowSuitesOutput.
 type UpdateWorkflowSuitesOutput struct {
 	WorkflowSuites []UpdateWorkflowSuiteOutput `json:"workflowSuites" yaml:"workflowSuites"`
+}
+
+// UsageGroupBy What usage is split by.
+type UsageGroupBy string
+
+// UsageOutput defines model for usageOutput.
+type UsageOutput struct {
+	Rows []UsageRow `json:"rows" yaml:"rows"`
+
+	// TotalGroups How many groups used compute in the window. More than the number
+	// of rows when limit cut some off.
+	TotalGroups int64 `json:"totalGroups" yaml:"totalGroups"`
+}
+
+// UsageRow One group's compute usage over the requested window.
+type UsageRow struct {
+	// BatchCount How many batches used compute in the window.
+	BatchCount int64 `json:"batchCount" yaml:"batchCount"`
+	CpuSeconds int64 `json:"cpuSeconds" yaml:"cpuSeconds"`
+	GpuSeconds int64 `json:"gpuSeconds" yaml:"gpuSeconds"`
+
+	// Id The project, system, test suite or batch. Absent on the row for
+	// usage that cannot be traced to the groupBy value.
+	Id *openapi_types.UUID `json:"id,omitempty" yaml:"id,omitempty"`
+
+	// LastBatchCreatedAt When the newest of those batches was created. Absent when none
+	// of the group's usage can be traced to a batch.
+	LastBatchCreatedAt *time.Time `json:"lastBatchCreatedAt,omitempty" yaml:"lastBatchCreatedAt,omitempty"`
+	MemoryMibSeconds   int64      `json:"memoryMibSeconds" yaml:"memoryMibSeconds"`
+
+	// Name The group's name. For a test suite, the name of its newest
+	// revision. Empty when id is absent.
+	Name                 string `json:"name" yaml:"name"`
+	OrchestrationSeconds int64  `json:"orchestrationSeconds" yaml:"orchestrationSeconds"`
 }
 
 // UserID defines model for userID.
@@ -3070,6 +3228,36 @@ type PageToken = string
 // RunCounterQuery defines model for runCounterQuery.
 type RunCounterQuery = RunCounter
 
+// AlreadyExists Body of an error response. A 429 sent because the service is at capacity has no body.
+type AlreadyExists = ErrorResponse
+
+// BadRequest Body of an error response. A 429 sent because the service is at capacity has no body.
+type BadRequest = ErrorResponse
+
+// Conflict Body of an error response. A 429 sent because the service is at capacity has no body.
+type Conflict = ErrorResponse
+
+// Forbidden Body of an error response. A 429 sent because the service is at capacity has no body.
+type Forbidden = ErrorResponse
+
+// InsufficientQuota Body of an error response. A 429 sent because the service is at capacity has no body.
+type InsufficientQuota = ErrorResponse
+
+// NotFound Body of an error response. A 429 sent because the service is at capacity has no body.
+type NotFound = ErrorResponse
+
+// OrgSuspended Body of an error response. A 429 sent because the service is at capacity has no body.
+type OrgSuspended = ErrorResponse
+
+// RetryableConflict Body of an error response. A 429 sent because the service is at capacity has no body.
+type RetryableConflict = ErrorResponse
+
+// TooManyRequests Body of an error response. A 429 sent because the service is at capacity has no body.
+type TooManyRequests = ErrorResponse
+
+// Unauthenticated Body of an error response. A 429 sent because the service is at capacity has no body.
+type Unauthenticated = ErrorResponse
+
 // ListAgentsParams defines parameters for ListAgents.
 type ListAgentsParams struct {
 	// RecentActivityLimit Maximum number of recent-activity cards to return per agent,
@@ -3141,7 +3329,10 @@ type ListAgentResultBranchesParams struct {
 
 // ListAgentResultsParams defines parameters for ListAgentResults.
 type ListAgentResultsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 
 	// BranchIds Optional branch IDs. When set, only results whose build is on one of these branches are returned (and counted).
@@ -3180,25 +3371,36 @@ type GetAgentUtilizationParamsInterval string
 
 // ListBlueprintsParams defines parameters for ListBlueprints.
 type ListBlueprintsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // SearchBranchesParams defines parameters for SearchBranches.
 type SearchBranchesParams struct {
 	// Name Filter branches by name; results are rank-ordered so the closest matches surface first.
-	Name      *string    `form:"name,omitempty" json:"name,omitempty" yaml:"name,omitempty"`
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	Name *string `form:"name,omitempty" json:"name,omitempty" yaml:"name,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListPoolLabelsParams defines parameters for ListPoolLabels.
 type ListPoolLabelsParams struct {
 	// Name Filter pool labels by name. It is recommended to use orderBy=rank when this is set, so you get the most relevant results first.
-	Name      *string                      `form:"name,omitempty" json:"name,omitempty" yaml:"name,omitempty"`
-	OrderBy   *ListPoolLabelsParamsOrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
-	PageSize  *PageSize                    `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
-	PageToken *PageToken                   `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
+	Name    *string                      `form:"name,omitempty" json:"name,omitempty" yaml:"name,omitempty"`
+	OrderBy *ListPoolLabelsParamsOrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
+	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListPoolLabelsParamsOrderBy defines parameters for ListPoolLabels.
@@ -3206,14 +3408,22 @@ type ListPoolLabelsParamsOrderBy string
 
 // ListProjectsParams defines parameters for ListProjects.
 type ListProjectsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy   *OrderBy   `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // ListAgentMarkdownHistoryParams defines parameters for ListAgentMarkdownHistory.
 type ListAgentMarkdownHistoryParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
@@ -3225,27 +3435,42 @@ type ListAssetsParams struct {
 	Name *string `form:"name,omitempty" json:"name,omitempty" yaml:"name,omitempty"`
 
 	// Text Filter assets by name or description
-	Text      *string    `form:"text,omitempty" json:"text,omitempty" yaml:"text,omitempty"`
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	Text *string `form:"text,omitempty" json:"text,omitempty" yaml:"text,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy   *OrderBy   `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // ListBuildsForAssetParams defines parameters for ListBuildsForAsset.
 type ListBuildsForAssetParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListAssetRevisionsParams defines parameters for ListAssetRevisions.
 type ListAssetRevisionsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListBuildsForAssetRevisionParams defines parameters for ListBuildsForAssetRevision.
 type ListBuildsForAssetRevisionParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
@@ -3258,19 +3483,31 @@ type ListBatchesParams struct {
 	Text *string `form:"text,omitempty" json:"text,omitempty" yaml:"text,omitempty"`
 
 	// HasLogAnalysis Filter batches to those with (true) or without (false) at least one completed log analysis. Omit to return all batches.
-	HasLogAnalysis *bool      `form:"hasLogAnalysis,omitempty" json:"hasLogAnalysis,omitempty" yaml:"hasLogAnalysis,omitempty"`
-	PageSize       *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
-	PageToken      *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy        *OrderBy   `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+	HasLogAnalysis *bool `form:"hasLogAnalysis,omitempty" json:"hasLogAnalysis,omitempty" yaml:"hasLogAnalysis,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
+	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // ListAllJobsParams defines parameters for ListAllJobs.
 type ListAllJobsParams struct {
 	// Search Filter based on attributes metrics_build_name and metrics_build_version
-	Search    *string    `form:"search,omitempty" json:"search,omitempty" yaml:"search,omitempty"`
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	Search *string `form:"search,omitempty" json:"search,omitempty" yaml:"search,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy   *OrderBy   `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // ListBatchAccountsParams defines parameters for ListBatchAccounts.
@@ -3285,16 +3522,18 @@ type CompareBatchesParams struct {
 	Status *CompareBatchesStatusFilter `form:"status,omitempty" json:"status,omitempty" yaml:"status,omitempty"`
 
 	// Search filter tests by their name
-	Search    *string    `form:"search,omitempty" json:"search,omitempty" yaml:"search,omitempty"`
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	Search *string `form:"search,omitempty" json:"search,omitempty" yaml:"search,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListBatchErrorsParams defines parameters for ListBatchErrors.
 type ListBatchErrorsParams struct {
-	// RunCounter Resolve against this run of the entity rather than its current one. Omit for
-	// the current run. Runs are 0-based, matching the runCounter reported on the
-	// entity itself.
+	// RunCounter Run to read, numbered from 0 to match the resource's `runCounter` field. Omit it to read the current run. A job that did not take part in that run answers with its latest earlier run, or 404 if it has none. A run the batch has not reached returns 404, and a negative value returns 400.
 	RunCounter *RunCounterQuery `form:"runCounter,omitempty" json:"runCounter,omitempty" yaml:"runCounter,omitempty"`
 }
 
@@ -3316,34 +3555,48 @@ type ListJobsParams struct {
 	ExperienceTagIDs *[]openapi_types.UUID `form:"experienceTagIDs,omitempty" json:"experienceTagIDs,omitempty" yaml:"experienceTagIDs,omitempty"`
 
 	// HasLogAnalysis Filter jobs to those with (true) or without (false) a completed log analysis. Omit to return all jobs.
-	HasLogAnalysis *bool      `form:"hasLogAnalysis,omitempty" json:"hasLogAnalysis,omitempty" yaml:"hasLogAnalysis,omitempty"`
-	PageSize       *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
-	PageToken      *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy        *OrderBy   `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+	HasLogAnalysis *bool `form:"hasLogAnalysis,omitempty" json:"hasLogAnalysis,omitempty" yaml:"hasLogAnalysis,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
+	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // GetJobParams defines parameters for GetJob.
 type GetJobParams struct {
-	// RunCounter Resolve against this run of the entity rather than its current one. Omit for
-	// the current run. Runs are 0-based, matching the runCounter reported on the
-	// entity itself.
+	// RunCounter Run to read, numbered from 0 to match the resource's `runCounter` field. Omit it to read the current run. A job that did not take part in that run answers with its latest earlier run, or 404 if it has none. A run the batch has not reached returns 404, and a negative value returns 400.
 	RunCounter *RunCounterQuery `form:"runCounter,omitempty" json:"runCounter,omitempty" yaml:"runCounter,omitempty"`
 }
 
 // ListEventMetricsForJobParams defines parameters for ListEventMetricsForJob.
 type ListEventMetricsForJobParams struct {
 	// Text Filter metrics by a text string on name and description
-	Text      *string    `form:"text,omitempty" json:"text,omitempty" yaml:"text,omitempty"`
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	Text *string `form:"text,omitempty" json:"text,omitempty" yaml:"text,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy   *OrderBy   `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // ListEventTagsForJobParams defines parameters for ListEventTagsForJob.
 type ListEventTagsForJobParams struct {
 	// Name Filter event tags by name
-	Name      *string    `form:"name,omitempty" json:"name,omitempty" yaml:"name,omitempty"`
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	Name *string `form:"name,omitempty" json:"name,omitempty" yaml:"name,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
@@ -3351,12 +3604,14 @@ type ListEventTagsForJobParams struct {
 type ListEventsForJobParams struct {
 	// EventTags Tags on which to filter the events
 	EventTags *EventTags `form:"eventTags,omitempty" json:"eventTags,omitempty" yaml:"eventTags,omitempty"`
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 
-	// RunCounter Resolve against this run of the entity rather than its current one. Omit for
-	// the current run. Runs are 0-based, matching the runCounter reported on the
-	// entity itself.
+	// RunCounter Run to read, numbered from 0 to match the resource's `runCounter` field. Omit it to read the current run. A job that did not take part in that run answers with its latest earlier run, or 404 if it has none. A run the batch has not reached returns 404, and a negative value returns 400.
 	RunCounter *RunCounterQuery `form:"runCounter,omitempty" json:"runCounter,omitempty" yaml:"runCounter,omitempty"`
 }
 
@@ -3365,98 +3620,144 @@ type ListJobLogsForJobParams struct {
 	Type *[]LogType `form:"type,omitempty" json:"type,omitempty" yaml:"type,omitempty"`
 
 	// Name Filter logs by name
-	Name      *string    `form:"name,omitempty" json:"name,omitempty" yaml:"name,omitempty"`
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	Name *string `form:"name,omitempty" json:"name,omitempty" yaml:"name,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 
-	// RunCounter Resolve against this run of the entity rather than its current one. Omit for
-	// the current run. Runs are 0-based, matching the runCounter reported on the
-	// entity itself.
+	// RunCounter Run to read, numbered from 0 to match the resource's `runCounter` field. Omit it to read the current run. A job that did not take part in that run answers with its latest earlier run, or 404 if it has none. A run the batch has not reached returns 404, and a negative value returns 400.
 	RunCounter *RunCounterQuery `form:"runCounter,omitempty" json:"runCounter,omitempty" yaml:"runCounter,omitempty"`
 }
 
 // ListMetricsForJobParams defines parameters for ListMetricsForJob.
 type ListMetricsForJobParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy   *OrderBy   `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // ListMetricsForMetricIDsParams defines parameters for ListMetricsForMetricIDs.
 type ListMetricsForMetricIDsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListMetricsDataForMetricIDsParams defines parameters for ListMetricsDataForMetricIDs.
 type ListMetricsDataForMetricIDsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListTagsForJobMetricsParams defines parameters for ListTagsForJobMetrics.
 type ListTagsForJobMetricsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListMetricsDataForJobParams defines parameters for ListMetricsDataForJob.
 type ListMetricsDataForJobParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListMetricsDataForMetricsDataIDsParams defines parameters for ListMetricsDataForMetricsDataIDs.
 type ListMetricsDataForMetricsDataIDsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListBatchLogsForBatchParams defines parameters for ListBatchLogsForBatch.
 type ListBatchLogsForBatchParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListBatchMetricsParams defines parameters for ListBatchMetrics.
 type ListBatchMetricsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListBatchMetricsForBatchMetricIDsParams defines parameters for ListBatchMetricsForBatchMetricIDs.
 type ListBatchMetricsForBatchMetricIDsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListBatchMetricsDataForBatchMetricIDsParams defines parameters for ListBatchMetricsDataForBatchMetricIDs.
 type ListBatchMetricsDataForBatchMetricIDsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListTagsForBatchMetricsParams defines parameters for ListTagsForBatchMetrics.
 type ListTagsForBatchMetricsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListBatchMetricsDataParams defines parameters for ListBatchMetricsData.
 type ListBatchMetricsDataParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListBatchMetricsDataForBatchMetricsDataIDsParams defines parameters for ListBatchMetricsDataForBatchMetricsDataIDs.
 type ListBatchMetricsDataForBatchMetricsDataIDsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // GetBatchUsageParams defines parameters for GetBatchUsage.
 type GetBatchUsageParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
@@ -3466,10 +3767,14 @@ type ListBranchesForProjectParams struct {
 	Name *string `form:"name,omitempty" json:"name,omitempty" yaml:"name,omitempty"`
 
 	// BranchType Filter branches by branchType
-	BranchType *BranchType                          `form:"branchType,omitempty" json:"branchType,omitempty" yaml:"branchType,omitempty"`
-	PageSize   *PageSize                            `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
-	PageToken  *PageToken                           `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy    *ListBranchesForProjectParamsOrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+	BranchType *BranchType `form:"branchType,omitempty" json:"branchType,omitempty" yaml:"branchType,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
+	PageToken *PageToken                           `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
+	OrderBy   *ListBranchesForProjectParamsOrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // ListBranchesForProjectParamsOrderBy defines parameters for ListBranchesForProject.
@@ -3477,16 +3782,26 @@ type ListBranchesForProjectParamsOrderBy string
 
 // ListBuildsForBranchesParams defines parameters for ListBuildsForBranches.
 type ListBuildsForBranchesParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy   *OrderBy   `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // ListBatchesForBuildsParams defines parameters for ListBatchesForBuilds.
 type ListBatchesForBuildsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy   *OrderBy   `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // ListBuildsParams defines parameters for ListBuilds.
@@ -3495,19 +3810,29 @@ type ListBuildsParams struct {
 	Search *string `form:"search,omitempty" json:"search,omitempty" yaml:"search,omitempty"`
 
 	// Text Filter builds by their name or description
-	Text      *string    `form:"text,omitempty" json:"text,omitempty" yaml:"text,omitempty"`
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	Text *string `form:"text,omitempty" json:"text,omitempty" yaml:"text,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy   *OrderBy   `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // ListExperienceTagsParams defines parameters for ListExperienceTags.
 type ListExperienceTagsParams struct {
 	// Name Filter experience tags by name. It is recommended to use orderBy=rank, so you get the most relevant results first.
-	Name      *string                          `form:"name,omitempty" json:"name,omitempty" yaml:"name,omitempty"`
-	OrderBy   *ListExperienceTagsParamsOrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
-	PageSize  *PageSize                        `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
-	PageToken *PageToken                       `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
+	Name    *string                          `form:"name,omitempty" json:"name,omitempty" yaml:"name,omitempty"`
+	OrderBy *ListExperienceTagsParamsOrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
+	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListExperienceTagsParamsOrderBy defines parameters for ListExperienceTags.
@@ -3516,8 +3841,12 @@ type ListExperienceTagsParamsOrderBy string
 // ListExperiencesWithExperienceTagParams defines parameters for ListExperiencesWithExperienceTag.
 type ListExperiencesWithExperienceTagParams struct {
 	// Archived Filter by archived status.
-	Archived  *bool      `form:"archived,omitempty" json:"archived,omitempty" yaml:"archived,omitempty"`
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	Archived *bool `form:"archived,omitempty" json:"archived,omitempty" yaml:"archived,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
@@ -3534,10 +3863,16 @@ type ListExperiencesParams struct {
 	Archived *bool   `form:"archived,omitempty" json:"archived,omitempty" yaml:"archived,omitempty"`
 
 	// IncludeCustomFields If true, includes customFields in the response. Defaults to false to avoid performance issues when listing many experiences.
-	IncludeCustomFields *bool              `form:"includeCustomFields,omitempty" json:"includeCustomFields,omitempty" yaml:"includeCustomFields,omitempty"`
-	PageSize            *PageSizeUnbounded `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
-	PageToken           *PageToken         `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy             *OrderBy           `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+	IncludeCustomFields *bool `form:"includeCustomFields,omitempty" json:"includeCustomFields,omitempty" yaml:"includeCustomFields,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 2,000. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSizeUnbounded `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
+	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // ListExperienceCustomFieldsParams defines parameters for ListExperienceCustomFields.
@@ -3548,7 +3883,10 @@ type ListExperienceCustomFieldsParams struct {
 
 // ListExperienceTagsForExperienceParams defines parameters for ListExperienceTagsForExperience.
 type ListExperienceTagsForExperienceParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
@@ -3560,7 +3898,10 @@ type GetExperienceFileUrlParams struct {
 
 // GetSystemsForExperienceParams defines parameters for GetSystemsForExperience.
 type GetSystemsForExperienceParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
@@ -3570,15 +3911,24 @@ type ListMetricsBuildsParams struct {
 	SystemID *openapi_types.UUID `form:"systemID,omitempty" json:"systemID,omitempty" yaml:"systemID,omitempty"`
 
 	// Text Free text filter on the metrics build name.
-	Text      *string    `form:"text,omitempty" json:"text,omitempty" yaml:"text,omitempty"`
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	Text *string `form:"text,omitempty" json:"text,omitempty" yaml:"text,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy   *OrderBy   `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // GetSystemsForMetricsBuildParams defines parameters for GetSystemsForMetricsBuild.
 type GetSystemsForMetricsBuildParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
@@ -3588,51 +3938,78 @@ type ListReportsParams struct {
 	Search *string `form:"search,omitempty" json:"search,omitempty" yaml:"search,omitempty"`
 
 	// Text Filter reports by a text string (only supports batch id as of 3/21/2025)
-	Text      *string    `form:"text,omitempty" json:"text,omitempty" yaml:"text,omitempty"`
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	Text *string `form:"text,omitempty" json:"text,omitempty" yaml:"text,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy   *OrderBy   `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // ListLogsForReportParams defines parameters for ListLogsForReport.
 type ListLogsForReportParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListReportMetricsParams defines parameters for ListReportMetrics.
 type ListReportMetricsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListReportMetricsForReportMetricIDsParams defines parameters for ListReportMetricsForReportMetricIDs.
 type ListReportMetricsForReportMetricIDsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListReportMetricsDataForReportMetricIDsParams defines parameters for ListReportMetricsDataForReportMetricIDs.
 type ListReportMetricsDataForReportMetricIDsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListTagsForReportMetricsParams defines parameters for ListTagsForReportMetrics.
 type ListTagsForReportMetricsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListReportMetricsDataParams defines parameters for ListReportMetricsData.
 type ListReportMetricsDataParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListReportMetricsDataForReportMetricsDataIDsParams defines parameters for ListReportMetricsDataForReportMetricsDataIDs.
 type ListReportMetricsDataForReportMetricsDataIDsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
@@ -3649,59 +4026,97 @@ type ListTestSuitesParams struct {
 	Name *string `form:"name,omitempty" json:"name,omitempty" yaml:"name,omitempty"`
 
 	// Text Filter test suites by a text string on name and description
-	Text      *string    `form:"text,omitempty" json:"text,omitempty" yaml:"text,omitempty"`
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	Text *string `form:"text,omitempty" json:"text,omitempty" yaml:"text,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy   *OrderBy   `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // GetTestSuiteSummaryParams defines parameters for GetTestSuiteSummary.
 type GetTestSuiteSummaryParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListBatchesForTestSuiteParams defines parameters for ListBatchesForTestSuite.
 type ListBatchesForTestSuiteParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy   *OrderBy   `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // ListTestSuiteRevisionsParams defines parameters for ListTestSuiteRevisions.
 type ListTestSuiteRevisionsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListBatchesForTestSuiteRevisionParams defines parameters for ListBatchesForTestSuiteRevision.
 type ListBatchesForTestSuiteRevisionParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy   *OrderBy   `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // ListParameterSweepsParams defines parameters for ListParameterSweeps.
 type ListParameterSweepsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy   *OrderBy   `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // ListSystemsParams defines parameters for ListSystems.
 type ListSystemsParams struct {
 	// Name Filter systems by name
-	Name      *string    `form:"name,omitempty" json:"name,omitempty" yaml:"name,omitempty"`
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	Name *string `form:"name,omitempty" json:"name,omitempty" yaml:"name,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy   *OrderBy   `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // ListBuildsForSystemParams defines parameters for ListBuildsForSystem.
 type ListBuildsForSystemParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy   *OrderBy   `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // ListExperiencesForSystemParams defines parameters for ListExperiencesForSystem.
@@ -3710,9 +4125,13 @@ type ListExperiencesForSystemParams struct {
 	Archived *bool `form:"archived,omitempty" json:"archived,omitempty" yaml:"archived,omitempty"`
 
 	// IncludeCustomFields If true, includes customFields in the response. Defaults to false to avoid performance issues when listing many experiences.
-	IncludeCustomFields *bool      `form:"includeCustomFields,omitempty" json:"includeCustomFields,omitempty" yaml:"includeCustomFields,omitempty"`
-	PageSize            *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
-	PageToken           *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
+	IncludeCustomFields *bool `form:"includeCustomFields,omitempty" json:"includeCustomFields,omitempty" yaml:"includeCustomFields,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
+	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // ListWorkflowsParams defines parameters for ListWorkflows.
@@ -3726,16 +4145,36 @@ type ListWorkflowsParams struct {
 
 	// TestSuiteID Filter workflows by test suite ID
 	TestSuiteID *TestSuiteID `form:"testSuiteID,omitempty" json:"testSuiteID,omitempty" yaml:"testSuiteID,omitempty"`
-	PageSize    *PageSize    `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
-	PageToken   *PageToken   `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy     *OrderBy     `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
+	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
 }
 
 // ListWorkflowRunsParams defines parameters for ListWorkflowRuns.
 type ListWorkflowRunsParams struct {
-	PageSize  *PageSize  `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
 	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
-	OrderBy   *OrderBy   `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// OrderBy Sort order for the results. The accepted values and the default differ by operation. An unsupported value returns 400.
+	OrderBy *OrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+}
+
+// ListPublishedServicesParams defines parameters for ListPublishedServices.
+type ListPublishedServicesParams struct {
+	// PageSize Number of items to return per page, from 1 to 100. Defaults to 10. A value outside the range returns 400.
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty" yaml:"pageSize,omitempty"`
+
+	// PageToken Token for the next page, copied from `nextPageToken` in the previous response. Omit it to get the first page. Send it with the same other query parameters as the request that returned it, or the request returns 400.
+	PageToken *PageToken `form:"pageToken,omitempty" json:"pageToken,omitempty" yaml:"pageToken,omitempty"`
 }
 
 // LookupTestSuitesParams defines parameters for LookupTestSuites.
@@ -3749,6 +4188,30 @@ type LookupSystemsParams struct {
 	// Ids The system ids to look up, at most 100.
 	Ids []SystemID `form:"ids" json:"ids" yaml:"ids"`
 }
+
+// GetUsageParams defines parameters for GetUsage.
+type GetUsageParams struct {
+	GroupBy UsageGroupBy `form:"groupBy" json:"groupBy" yaml:"groupBy"`
+
+	// StartTime Inclusive window start, compared with each task's end time.
+	StartTime time.Time `form:"startTime" json:"startTime" yaml:"startTime"`
+
+	// EndTime Exclusive window end. Must be after startTime and at most 90
+	// days after it; other requests return 400.
+	EndTime time.Time `form:"endTime" json:"endTime" yaml:"endTime"`
+
+	// OrderBy How to order the rows, and so which rows limit keeps. name sorts
+	// A to Z, with the row with no id last; every other order is largest
+	// or newest first. Ties are broken by cpuSeconds, then
+	// orchestrationSeconds.
+	OrderBy *GetUsageParamsOrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty" yaml:"orderBy,omitempty"`
+
+	// Limit The most rows to return, in orderBy order.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty" yaml:"limit,omitempty"`
+}
+
+// GetUsageParamsOrderBy defines parameters for GetUsage.
+type GetUsageParamsOrderBy string
 
 // PauseAgentJSONRequestBody defines body for PauseAgent for application/json ContentType.
 type PauseAgentJSONRequestBody = PauseAgentInput
@@ -3839,9 +4302,6 @@ type DebugExperienceJSONRequestBody = DebugExperienceInput
 
 // CreateMetricsBuildJSONRequestBody defines body for CreateMetricsBuild for application/json ContentType.
 type CreateMetricsBuildJSONRequestBody = CreateMetricsBuildInput
-
-// CreateReportJSONRequestBody defines body for CreateReport for application/json ContentType.
-type CreateReportJSONRequestBody = ReportInput
 
 // CreateTestSuiteJSONRequestBody defines body for CreateTestSuite for application/json ContentType.
 type CreateTestSuiteJSONRequestBody = CreateTestSuiteInput
@@ -4490,6 +4950,9 @@ type ClientInterface interface {
 	// Health request
 	Health(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListInstanceFamilies request
+	ListInstanceFamilies(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListPoolLabels request
 	ListPoolLabels(ctx context.Context, params *ListPoolLabelsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -4883,11 +5346,6 @@ type ClientInterface interface {
 	// ListReports request
 	ListReports(ctx context.Context, projectID ProjectID, params *ListReportsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// CreateReportWithBody request with any body
-	CreateReportWithBody(ctx context.Context, projectID ProjectID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	CreateReport(ctx context.Context, projectID ProjectID, body CreateReportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
-
 	// ListReportAccounts request
 	ListReportAccounts(ctx context.Context, projectID ProjectID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -5100,6 +5558,9 @@ type ClientInterface interface {
 	// GetWorkflowSuite request
 	GetWorkflowSuite(ctx context.Context, projectID ProjectID, workflowID WorkflowID, testSuiteID TestSuiteID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListPublishedServices request
+	ListPublishedServices(ctx context.Context, params *ListPublishedServicesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetQuota request
 	GetQuota(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -5108,6 +5569,9 @@ type ClientInterface interface {
 
 	// LookupSystems request
 	LookupSystems(ctx context.Context, params *LookupSystemsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetUsage request
+	GetUsage(ctx context.Context, params *GetUsageParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ValidateExperienceLocationWithBody request with any body
 	ValidateExperienceLocationWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -5381,6 +5845,18 @@ func (c *Client) SearchBranches(ctx context.Context, params *SearchBranchesParam
 
 func (c *Client) Health(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewHealthRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListInstanceFamilies(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListInstanceFamiliesRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -7071,30 +7547,6 @@ func (c *Client) ListReports(ctx context.Context, projectID ProjectID, params *L
 	return c.Client.Do(req)
 }
 
-func (c *Client) CreateReportWithBody(ctx context.Context, projectID ProjectID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCreateReportRequestWithBody(c.Server, projectID, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) CreateReport(ctx context.Context, projectID ProjectID, body CreateReportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCreateReportRequest(c.Server, projectID, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
 func (c *Client) ListReportAccounts(ctx context.Context, projectID ProjectID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListReportAccountsRequest(c.Server, projectID)
 	if err != nil {
@@ -8019,6 +8471,18 @@ func (c *Client) GetWorkflowSuite(ctx context.Context, projectID ProjectID, work
 	return c.Client.Do(req)
 }
 
+func (c *Client) ListPublishedServices(ctx context.Context, params *ListPublishedServicesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListPublishedServicesRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) GetQuota(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetQuotaRequest(c.Server)
 	if err != nil {
@@ -8045,6 +8509,18 @@ func (c *Client) LookupTestSuites(ctx context.Context, params *LookupTestSuitesP
 
 func (c *Client) LookupSystems(ctx context.Context, params *LookupSystemsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewLookupSystemsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetUsage(ctx context.Context, params *GetUsageParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetUsageRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -9186,6 +9662,33 @@ func NewHealthRequest(server string) (*http.Request, error) {
 	}
 
 	operationPath := fmt.Sprintf("/health")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListInstanceFamiliesRequest generates requests for ListInstanceFamilies
+func NewListInstanceFamiliesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/instanceFamilies")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -16810,53 +17313,6 @@ func NewListReportsRequest(server string, projectID ProjectID, params *ListRepor
 	return req, nil
 }
 
-// NewCreateReportRequest calls the generic CreateReport builder with application/json body
-func NewCreateReportRequest(server string, projectID ProjectID, body CreateReportJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	bodyReader = bytes.NewReader(buf)
-	return NewCreateReportRequestWithBody(server, projectID, "application/json", bodyReader)
-}
-
-// NewCreateReportRequestWithBody generates requests for CreateReport with any type of body
-func NewCreateReportRequestWithBody(server string, projectID ProjectID, contentType string, body io.Reader) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "projectID", runtime.ParamLocationPath, projectID)
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/projects/%s/reports", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest("POST", queryURL.String(), body)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", contentType)
-
-	return req, nil
-}
-
 // NewListReportAccountsRequest generates requests for ListReportAccounts
 func NewListReportAccountsRequest(server string, projectID ProjectID) (*http.Request, error) {
 	var err error
@@ -20493,6 +20949,71 @@ func NewGetWorkflowSuiteRequest(server string, projectID ProjectID, workflowID W
 	return req, nil
 }
 
+// NewListPublishedServicesRequest generates requests for ListPublishedServices
+func NewListPublishedServicesRequest(server string, params *ListPublishedServicesParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/publishedServices")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.PageSize != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "pageSize", runtime.ParamLocationQuery, *params.PageSize); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.PageToken != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "pageToken", runtime.ParamLocationQuery, *params.PageToken); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetQuotaRequest generates requests for GetQuota
 func NewGetQuotaRequest(server string) (*http.Request, error) {
 	var err error
@@ -20597,6 +21118,107 @@ func NewLookupSystemsRequest(server string, params *LookupSystemsParams) (*http.
 					queryValues.Add(k, v2)
 				}
 			}
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetUsageRequest generates requests for GetUsage
+func NewGetUsageRequest(server string, params *GetUsageParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/usage")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "groupBy", runtime.ParamLocationQuery, params.GroupBy); err != nil {
+			return nil, err
+		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+			return nil, err
+		} else {
+			for k, v := range parsed {
+				for _, v2 := range v {
+					queryValues.Add(k, v2)
+				}
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "startTime", runtime.ParamLocationQuery, params.StartTime); err != nil {
+			return nil, err
+		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+			return nil, err
+		} else {
+			for k, v := range parsed {
+				for _, v2 := range v {
+					queryValues.Add(k, v2)
+				}
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "endTime", runtime.ParamLocationQuery, params.EndTime); err != nil {
+			return nil, err
+		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+			return nil, err
+		} else {
+			for k, v := range parsed {
+				for _, v2 := range v {
+					queryValues.Add(k, v2)
+				}
+			}
+		}
+
+		if params.OrderBy != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "orderBy", runtime.ParamLocationQuery, *params.OrderBy); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "limit", runtime.ParamLocationQuery, *params.Limit); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
 		}
 
 		queryURL.RawQuery = queryValues.Encode()
@@ -20758,6 +21380,9 @@ type ClientWithResponsesInterface interface {
 
 	// HealthWithResponse request
 	HealthWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*HealthResponse, error)
+
+	// ListInstanceFamiliesWithResponse request
+	ListInstanceFamiliesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListInstanceFamiliesResponse, error)
 
 	// ListPoolLabelsWithResponse request
 	ListPoolLabelsWithResponse(ctx context.Context, params *ListPoolLabelsParams, reqEditors ...RequestEditorFn) (*ListPoolLabelsResponse, error)
@@ -21152,11 +21777,6 @@ type ClientWithResponsesInterface interface {
 	// ListReportsWithResponse request
 	ListReportsWithResponse(ctx context.Context, projectID ProjectID, params *ListReportsParams, reqEditors ...RequestEditorFn) (*ListReportsResponse, error)
 
-	// CreateReportWithBodyWithResponse request with any body
-	CreateReportWithBodyWithResponse(ctx context.Context, projectID ProjectID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateReportResponse, error)
-
-	CreateReportWithResponse(ctx context.Context, projectID ProjectID, body CreateReportJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateReportResponse, error)
-
 	// ListReportAccountsWithResponse request
 	ListReportAccountsWithResponse(ctx context.Context, projectID ProjectID, reqEditors ...RequestEditorFn) (*ListReportAccountsResponse, error)
 
@@ -21369,6 +21989,9 @@ type ClientWithResponsesInterface interface {
 	// GetWorkflowSuiteWithResponse request
 	GetWorkflowSuiteWithResponse(ctx context.Context, projectID ProjectID, workflowID WorkflowID, testSuiteID TestSuiteID, reqEditors ...RequestEditorFn) (*GetWorkflowSuiteResponse, error)
 
+	// ListPublishedServicesWithResponse request
+	ListPublishedServicesWithResponse(ctx context.Context, params *ListPublishedServicesParams, reqEditors ...RequestEditorFn) (*ListPublishedServicesResponse, error)
+
 	// GetQuotaWithResponse request
 	GetQuotaWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetQuotaResponse, error)
 
@@ -21377,6 +22000,9 @@ type ClientWithResponsesInterface interface {
 
 	// LookupSystemsWithResponse request
 	LookupSystemsWithResponse(ctx context.Context, params *LookupSystemsParams, reqEditors ...RequestEditorFn) (*LookupSystemsResponse, error)
+
+	// GetUsageWithResponse request
+	GetUsageWithResponse(ctx context.Context, params *GetUsageParams, reqEditors ...RequestEditorFn) (*GetUsageResponse, error)
 
 	// ValidateExperienceLocationWithBodyWithResponse request with any body
 	ValidateExperienceLocationWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ValidateExperienceLocationResponse, error)
@@ -21388,6 +22014,10 @@ type ListAgentsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListAgentsOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -21410,6 +22040,11 @@ type ListAgentPoolLabelQueueResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListPoolLabelQueueOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -21432,6 +22067,8 @@ type ListPoolLabelUtilizationResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListPoolLabelUtilizationOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
 }
 
 // Status returns HTTPResponse.Status
@@ -21454,6 +22091,10 @@ type ListAgentUtilizationResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListAgentUtilizationOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -21476,6 +22117,10 @@ type GetAgentResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Agent
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -21498,6 +22143,11 @@ type ArchiveAgentResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ArchiveAgentOutput
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -21520,6 +22170,12 @@ type PauseAgentResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *PauseAgentOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -21542,6 +22198,8 @@ type ListAgentResultBranchesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListAgentResultBranchesOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -21564,6 +22222,11 @@ type ListAgentResultsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListAgentResultsOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -21586,6 +22249,11 @@ type UnpauseAgentResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *UnpauseAgentOutput
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -21608,6 +22276,11 @@ type GetAgentUtilizationResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *AgentUtilizationOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -21630,6 +22303,7 @@ type ListBlueprintsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBlueprintsOutput
+	JSON401      *Unauthenticated
 }
 
 // Status returns HTTPResponse.Status
@@ -21652,6 +22326,8 @@ type CreateBlueprintResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *Blueprint
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
 }
 
 // Status returns HTTPResponse.Status
@@ -21674,6 +22350,8 @@ type ValidateBlueprintResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ValidateBlueprintOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
 }
 
 // Status returns HTTPResponse.Status
@@ -21695,6 +22373,8 @@ func (r ValidateBlueprintResponse) StatusCode() int {
 type ArchiveBlueprintResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -21717,6 +22397,8 @@ type GetLatestBlueprintResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Blueprint
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -21738,6 +22420,8 @@ func (r GetLatestBlueprintResponse) StatusCode() int {
 type ArchiveBlueprintVersionResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -21760,6 +22444,8 @@ type GetBlueprintVersionResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Blueprint
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -21782,6 +22468,8 @@ type SearchBranchesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBranchesOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
 }
 
 // Status returns HTTPResponse.Status
@@ -21821,10 +22509,39 @@ func (r HealthResponse) StatusCode() int {
 	return 0
 }
 
+type ListInstanceFamiliesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *ListInstanceFamiliesOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
+}
+
+// Status returns HTTPResponse.Status
+func (r ListInstanceFamiliesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListInstanceFamiliesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type ListPoolLabelsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListPoolLabelsOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -21847,6 +22564,10 @@ type ListProjectsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListProjectsOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -21869,6 +22590,12 @@ type CreateProjectResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *Project
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON409      *AlreadyExists
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -21890,6 +22617,11 @@ func (r CreateProjectResponse) StatusCode() int {
 type ArchiveProjectResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -21912,6 +22644,10 @@ type GetProjectResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Project
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -21934,6 +22670,12 @@ type UpdateProjectResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Project
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -21956,6 +22698,8 @@ type ListAgentMarkdownHistoryResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListAgentMarkdownHistoryOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -21978,6 +22722,10 @@ type ListAssetsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListAssetsOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22000,6 +22748,12 @@ type CreateAssetResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *Asset
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON409      *AlreadyExists
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22022,6 +22776,10 @@ type GetAssetResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Asset
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22044,6 +22802,12 @@ type UpdateAssetResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Asset
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22065,6 +22829,11 @@ func (r UpdateAssetResponse) StatusCode() int {
 type ArchiveAssetResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22087,6 +22856,9 @@ type ListBuildsForAssetResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListAssetBuildsOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22108,6 +22880,11 @@ func (r ListBuildsForAssetResponse) StatusCode() int {
 type RestoreAssetResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22130,6 +22907,10 @@ type ListAssetRevisionsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListAssetRevisionsOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22152,6 +22933,12 @@ type ReviseAssetResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *Asset
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22174,6 +22961,10 @@ type GetAssetRevisionResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Asset
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22196,6 +22987,9 @@ type ListBuildsForAssetRevisionResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListAssetBuildsOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22218,6 +23012,9 @@ type ListBatchesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBatchesOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22240,6 +23037,10 @@ type CreateBatchResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *Batch
+	JSON401      *Unauthenticated
+	JSON402      *InsufficientQuota
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22262,6 +23063,9 @@ type ListAllJobsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListAllJobsOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22284,6 +23088,8 @@ type ListBatchAccountsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListUsersOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -22306,6 +23112,10 @@ type CreateLightBatchResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *Batch
+	JSON401      *Unauthenticated
+	JSON402      *InsufficientQuota
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22328,6 +23138,10 @@ type LookupLatestBatchByNameResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *BatchID
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22350,6 +23164,10 @@ type GetBatchResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Batch
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22372,6 +23190,12 @@ type UpdateBatchResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Batch
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22393,6 +23217,11 @@ func (r UpdateBatchResponse) StatusCode() int {
 type CancelBatchResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22414,6 +23243,12 @@ func (r CancelBatchResponse) StatusCode() int {
 type CloseBatchResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22436,6 +23271,10 @@ type CompareBatchesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *CompareBatchesOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22458,6 +23297,10 @@ type ListBatchErrorsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBatchErrorsOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22480,6 +23323,11 @@ type ListJobsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListJobsOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22502,6 +23350,11 @@ type CreateJobForBatchResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *Job
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22524,6 +23377,10 @@ type GetJobResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Job
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22546,6 +23403,12 @@ type UpdateJobResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Job
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22567,6 +23430,12 @@ func (r UpdateJobResponse) StatusCode() int {
 type CloseJobResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22589,6 +23458,8 @@ type GetContainerStatusResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *GetContainerStatusOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -22611,6 +23482,8 @@ type ListEventMetricsForJobResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListJobMetricsOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -22633,6 +23506,8 @@ type ListEventTagsForJobResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListJobEventTagsOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -22655,6 +23530,8 @@ type ListEventsForJobResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListJobEventsOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -22677,6 +23554,8 @@ type GetEventForJobResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Event
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -22699,6 +23578,9 @@ type UpdateEventResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Event
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -22720,6 +23602,8 @@ func (r UpdateEventResponse) StatusCode() int {
 type GetLogStreamResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -22742,6 +23626,10 @@ type ListJobLogsForJobResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListJobLogsOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22764,6 +23652,12 @@ type CreateJobLogResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *CreateJobLogOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22785,6 +23679,8 @@ func (r CreateJobLogResponse) StatusCode() int {
 type DeleteJobLogResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -22807,6 +23703,10 @@ type GetJobLogResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *JobLog
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22829,6 +23729,8 @@ type ListMetricsForJobResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListJobMetricsOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -22851,6 +23753,8 @@ type ListMetricsForMetricIDsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListJobMetricsOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -22873,6 +23777,8 @@ type ListMetricsDataForMetricIDsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListMetricsDataAndMetricIDOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -22895,6 +23801,8 @@ type ListTagsForJobMetricsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListTagsForJobMetricsOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -22917,6 +23825,8 @@ type ListMetricsDataForJobResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListJobMetricsDataOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -22939,6 +23849,8 @@ type ListMetricsDataForMetricsDataIDsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListJobMetricsDataOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -22961,6 +23873,10 @@ type ListJobRunsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListJobRunsOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -22983,6 +23899,8 @@ type GetJobUsageResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *JobUsageOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -23005,6 +23923,10 @@ type ListBatchLogsForBatchResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBatchLogsOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23027,6 +23949,8 @@ type ListBatchLogStreamsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBatchLogStreamsOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -23048,6 +23972,8 @@ func (r ListBatchLogStreamsResponse) StatusCode() int {
 type DeleteBatchLogResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -23070,6 +23996,10 @@ type GetBatchLogResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *BatchLog
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23092,6 +24022,8 @@ type ListBatchMetricsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBatchMetricsOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -23114,6 +24046,8 @@ type ListBatchMetricsForBatchMetricIDsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBatchMetricsOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -23136,6 +24070,8 @@ type ListBatchMetricsDataForBatchMetricIDsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBatchMetricsDataForBatchMetricIDsOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -23158,6 +24094,8 @@ type ListTagsForBatchMetricsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListTagsForBatchMetricsOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -23180,6 +24118,8 @@ type ListBatchMetricsDataResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBatchMetricsDataOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -23202,6 +24142,8 @@ type ListBatchMetricsDataForBatchMetricsDataIDsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBatchMetricsDataOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -23224,6 +24166,12 @@ type RerunBatchResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *RerunBatchOutput
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON409      *RetryableConflict
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23246,6 +24194,10 @@ type ListBatchRunsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBatchRunsOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23268,6 +24220,9 @@ type GetBatchSuggestionsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *BatchSuggestionsOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23290,6 +24245,8 @@ type GetBatchUsageResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *BatchUsageOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -23312,6 +24269,8 @@ type GetBatchUsageTotalsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *BatchUsageTotalsOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -23334,6 +24293,10 @@ type ListBranchesForProjectResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBranchesOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23356,6 +24319,12 @@ type CreateBranchForProjectResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *Branch
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON409      *AlreadyExists
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23377,6 +24346,11 @@ func (r CreateBranchForProjectResponse) StatusCode() int {
 type DeleteBranchForProjectResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23399,6 +24373,10 @@ type GetBranchForProjectResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Branch
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23421,6 +24399,10 @@ type ListBuildsForBranchesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBuildsOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23443,6 +24425,11 @@ type CreateBuildForBranchResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *Build
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23464,6 +24451,11 @@ func (r CreateBuildForBranchResponse) StatusCode() int {
 type DeleteBuildForBranchResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23486,6 +24478,10 @@ type GetBuildForBranchResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Build
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23508,6 +24504,8 @@ type ListBatchesForBuildsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBatchesOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
 }
 
 // Status returns HTTPResponse.Status
@@ -23530,6 +24528,10 @@ type ListBuildsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBuildsOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23552,6 +24554,8 @@ type ListBuildAccountsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListUsersOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -23574,6 +24578,10 @@ type GetBuildResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Build
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23596,6 +24604,12 @@ type UpdateBuildResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Build
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23617,6 +24631,11 @@ func (r UpdateBuildResponse) StatusCode() int {
 type RemoveAssetsFromBuildResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23639,6 +24658,9 @@ type ListAssetsForBuildResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBuildAssetsOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23660,6 +24682,13 @@ func (r ListAssetsForBuildResponse) StatusCode() int {
 type AddAssetsToBuildResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON409      *Conflict
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23682,6 +24711,10 @@ type ListExperienceTagsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListExperienceTagsOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23704,6 +24737,12 @@ type CreateExperienceTagResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *ExperienceTag
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON409      *AlreadyExists
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23725,6 +24764,12 @@ func (r CreateExperienceTagResponse) StatusCode() int {
 type AddTagsToExperiencesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON409      *AlreadyExists
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23746,6 +24791,11 @@ func (r AddTagsToExperiencesResponse) StatusCode() int {
 type DeleteExperienceTagResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23768,6 +24818,10 @@ type GetExperienceTagResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ExperienceTag
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23790,6 +24844,12 @@ type UpdateExperienceTagResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ExperienceTag
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23812,6 +24872,10 @@ type ListExperiencesWithExperienceTagResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListExperiencesOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23833,6 +24897,11 @@ func (r ListExperiencesWithExperienceTagResponse) StatusCode() int {
 type RemoveExperienceTagFromExperienceResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23854,6 +24923,12 @@ func (r RemoveExperienceTagFromExperienceResponse) StatusCode() int {
 type AddExperienceTagToExperienceResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON409      *AlreadyExists
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23876,6 +24951,10 @@ type ListExperiencesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListExperiencesOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23898,6 +24977,12 @@ type CreateExperienceResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *Experience
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON409      *AlreadyExists
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23920,6 +25005,11 @@ type BulkArchiveExperiencesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *int
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23942,6 +25032,9 @@ type ListExperienceCustomFieldsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListExperienceCustomFieldsOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23963,6 +25056,11 @@ func (r ListExperienceCustomFieldsResponse) StatusCode() int {
 type ArchiveExperienceResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -23985,6 +25083,10 @@ type GetExperienceResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Experience
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24007,6 +25109,12 @@ type UpdateExperienceResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Experience
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24029,6 +25137,11 @@ type DebugExperienceResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *DebugExperienceOutput
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24051,6 +25164,10 @@ type ListExperienceTagsForExperienceResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListExperienceTagsOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24073,6 +25190,9 @@ type GetExperienceFileUrlResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *GetExperienceFileUrlOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -24094,6 +25214,11 @@ func (r GetExperienceFileUrlResponse) StatusCode() int {
 type RestoreExperienceResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24116,6 +25241,10 @@ type GetSystemsForExperienceResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListSystemsOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24138,6 +25267,10 @@ type GetLogByIDResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *JobLog
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24160,6 +25293,10 @@ type ListMetricsBuildsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListMetricsBuildOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24182,6 +25319,12 @@ type CreateMetricsBuildResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *MetricsBuild
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON409      *AlreadyExists
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24204,6 +25347,10 @@ type GetMetricsBuildResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *MetricsBuild
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24226,6 +25373,10 @@ type GetSystemsForMetricsBuildResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListSystemsOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24248,6 +25399,10 @@ type ListServiceProfilesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *[]string
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24270,6 +25425,7 @@ type ListReportsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListReportsOutput
+	JSON401      *Unauthenticated
 }
 
 // Status returns HTTPResponse.Status
@@ -24288,32 +25444,12 @@ func (r ListReportsResponse) StatusCode() int {
 	return 0
 }
 
-type CreateReportResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON201      *Report
-}
-
-// Status returns HTTPResponse.Status
-func (r CreateReportResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r CreateReportResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
 type ListReportAccountsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListUsersOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -24336,6 +25472,8 @@ type GetReportResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Report
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -24358,6 +25496,8 @@ type ListLogsForReportResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListReportLogsOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -24380,6 +25520,8 @@ type GetReportLogResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ReportLog
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -24402,6 +25544,8 @@ type ListReportMetricsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListReportMetricsOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -24424,6 +25568,8 @@ type ListReportMetricsForReportMetricIDsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListReportMetricsOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -24446,6 +25592,8 @@ type ListReportMetricsDataForReportMetricIDsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListReportMetricsDataForReportMetricIDsOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -24468,6 +25616,8 @@ type ListTagsForReportMetricsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListTagsForReportMetricsOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -24490,6 +25640,8 @@ type ListReportMetricsDataResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListReportMetricsDataOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -24512,6 +25664,8 @@ type ListReportMetricsDataForReportMetricsDataIDsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListReportMetricsDataOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -24534,6 +25688,10 @@ type ListTestSuitesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListTestSuiteOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24556,6 +25714,12 @@ type CreateTestSuiteResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *TestSuite
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON409      *AlreadyExists
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24577,6 +25741,11 @@ func (r CreateTestSuiteResponse) StatusCode() int {
 type AddTestSuitesToExperiencesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24620,6 +25789,11 @@ func (r GetTestSuiteSummaryResponse) StatusCode() int {
 type ArchiveTestSuiteResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24642,6 +25816,10 @@ type GetTestSuiteResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *TestSuite
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24664,6 +25842,11 @@ type ReviseTestSuiteResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *TestSuite
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24686,6 +25869,11 @@ type AddExperiencesToTestSuiteResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *TestSuite
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24708,6 +25896,9 @@ type ListBatchesForTestSuiteResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBatchesOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24730,6 +25921,10 @@ type CreateBatchForTestSuiteResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *Batch
+	JSON401      *Unauthenticated
+	JSON402      *InsufficientQuota
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24752,6 +25947,11 @@ type RemoveExperiencesFromTestSuiteResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *TestSuite
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24773,6 +25973,11 @@ func (r RemoveExperiencesFromTestSuiteResponse) StatusCode() int {
 type RestoreTestSuiteResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24795,6 +26000,10 @@ type ListTestSuiteRevisionsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListTestSuiteRevisionsOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24817,6 +26026,10 @@ type GetTestSuiteRevisionResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *TestSuite
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24839,6 +26052,9 @@ type ListBatchesForTestSuiteRevisionResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBatchesOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24861,6 +26077,10 @@ type CreateBatchForTestSuiteRevisionResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *Batch
+	JSON401      *Unauthenticated
+	JSON402      *InsufficientQuota
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24883,6 +26103,8 @@ type ListParameterSweepsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListParameterSweepsOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
 }
 
 // Status returns HTTPResponse.Status
@@ -24905,6 +26127,11 @@ type CreateParameterSweepResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *ParameterSweep
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -24927,6 +26154,8 @@ type ListSweepAccountsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListUsersOutput
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -24949,6 +26178,8 @@ type GetParameterSweepResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ParameterSweep
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -24970,6 +26201,8 @@ func (r GetParameterSweepResponse) StatusCode() int {
 type CancelParameterSweepResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON404      *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -24992,6 +26225,10 @@ type ListSystemsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListSystemsOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25014,6 +26251,12 @@ type CreateSystemResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *System
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON409      *AlreadyExists
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25035,6 +26278,12 @@ func (r CreateSystemResponse) StatusCode() int {
 type AddSystemsToExperiencesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON409      *AlreadyExists
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25056,6 +26305,12 @@ func (r AddSystemsToExperiencesResponse) StatusCode() int {
 type RemoveSystemsFromExperiencesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON409      *AlreadyExists
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25077,6 +26332,11 @@ func (r RemoveSystemsFromExperiencesResponse) StatusCode() int {
 type ArchiveSystemResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25099,6 +26359,10 @@ type GetSystemResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *System
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25121,6 +26385,12 @@ type UpdateSystemResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *System
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25143,6 +26413,10 @@ type ListBuildsForSystemResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListBuildsOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25165,6 +26439,11 @@ type CreateBuildForSystemResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *Build
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25187,6 +26466,10 @@ type GetBuildForSystemResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Build
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25209,6 +26492,10 @@ type ListExperiencesForSystemResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListExperiencesOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25230,6 +26517,11 @@ func (r ListExperiencesForSystemResponse) StatusCode() int {
 type RemoveSystemFromExperienceResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25251,6 +26543,12 @@ func (r RemoveSystemFromExperienceResponse) StatusCode() int {
 type AddSystemToExperienceResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON409      *AlreadyExists
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25272,6 +26570,11 @@ func (r AddSystemToExperienceResponse) StatusCode() int {
 type RemoveSystemFromMetricsBuildResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25293,6 +26596,12 @@ func (r RemoveSystemFromMetricsBuildResponse) StatusCode() int {
 type AddSystemToMetricsBuildResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON409      *AlreadyExists
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25315,6 +26624,11 @@ type ListWorkflowsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListWorkflowsOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25337,6 +26651,12 @@ type CreateWorkflowResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *Workflow
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON409      *AlreadyExists
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25359,6 +26679,10 @@ type GetWorkflowResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Workflow
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25381,6 +26705,12 @@ type UpdateWorkflowResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Workflow
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25403,6 +26733,11 @@ type ListWorkflowRunsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListWorkflowRunsOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25425,6 +26760,12 @@ type CreateWorkflowRunResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *WorkflowRun
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25447,6 +26788,11 @@ type GetWorkflowRunResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *WorkflowRun
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25468,6 +26814,12 @@ func (r GetWorkflowRunResponse) StatusCode() int {
 type DeleteWorkflowSuitesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25490,6 +26842,10 @@ type ListWorkflowSuitesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ListWorkflowSuitesOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25512,6 +26868,12 @@ type UpdateWorkflowSuitesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *UpdateWorkflowSuitesOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25534,6 +26896,13 @@ type CreateWorkflowSuitesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *CreateWorkflowSuitesOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON409      *Conflict
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25556,6 +26925,10 @@ type GetWorkflowSuiteResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *WorkflowSuiteOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON404      *NotFound
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25574,10 +26947,36 @@ func (r GetWorkflowSuiteResponse) StatusCode() int {
 	return 0
 }
 
+type ListPublishedServicesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *ListPublishedServicesOutput
+	JSON401      *Unauthenticated
+}
+
+// Status returns HTTPResponse.Status
+func (r ListPublishedServicesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListPublishedServicesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type GetQuotaResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *GetQuotaOutput
+	JSON401      *Unauthenticated
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25600,6 +26999,8 @@ type LookupTestSuitesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *LookupTestSuitesOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
 }
 
 // Status returns HTTPResponse.Status
@@ -25622,6 +27023,8 @@ type LookupSystemsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *LookupSystemsOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
 }
 
 // Status returns HTTPResponse.Status
@@ -25640,10 +27043,39 @@ func (r LookupSystemsResponse) StatusCode() int {
 	return 0
 }
 
+type GetUsageResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *UsageOutput
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+}
+
+// Status returns HTTPResponse.Status
+func (r GetUsageResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetUsageResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type ValidateExperienceLocationResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *ExperienceLocationContents
+	JSON400      *BadRequest
+	JSON401      *Unauthenticated
+	JSON402      *OrgSuspended
+	JSON403      *Forbidden
+	JSON429      *TooManyRequests
 }
 
 // Status returns HTTPResponse.Status
@@ -25864,6 +27296,15 @@ func (c *ClientWithResponses) HealthWithResponse(ctx context.Context, reqEditors
 		return nil, err
 	}
 	return ParseHealthResponse(rsp)
+}
+
+// ListInstanceFamiliesWithResponse request returning *ListInstanceFamiliesResponse
+func (c *ClientWithResponses) ListInstanceFamiliesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListInstanceFamiliesResponse, error) {
+	rsp, err := c.ListInstanceFamilies(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListInstanceFamiliesResponse(rsp)
 }
 
 // ListPoolLabelsWithResponse request returning *ListPoolLabelsResponse
@@ -27099,23 +28540,6 @@ func (c *ClientWithResponses) ListReportsWithResponse(ctx context.Context, proje
 	return ParseListReportsResponse(rsp)
 }
 
-// CreateReportWithBodyWithResponse request with arbitrary body returning *CreateReportResponse
-func (c *ClientWithResponses) CreateReportWithBodyWithResponse(ctx context.Context, projectID ProjectID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateReportResponse, error) {
-	rsp, err := c.CreateReportWithBody(ctx, projectID, contentType, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseCreateReportResponse(rsp)
-}
-
-func (c *ClientWithResponses) CreateReportWithResponse(ctx context.Context, projectID ProjectID, body CreateReportJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateReportResponse, error) {
-	rsp, err := c.CreateReport(ctx, projectID, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseCreateReportResponse(rsp)
-}
-
 // ListReportAccountsWithResponse request returning *ListReportAccountsResponse
 func (c *ClientWithResponses) ListReportAccountsWithResponse(ctx context.Context, projectID ProjectID, reqEditors ...RequestEditorFn) (*ListReportAccountsResponse, error) {
 	rsp, err := c.ListReportAccounts(ctx, projectID, reqEditors...)
@@ -27790,6 +29214,15 @@ func (c *ClientWithResponses) GetWorkflowSuiteWithResponse(ctx context.Context, 
 	return ParseGetWorkflowSuiteResponse(rsp)
 }
 
+// ListPublishedServicesWithResponse request returning *ListPublishedServicesResponse
+func (c *ClientWithResponses) ListPublishedServicesWithResponse(ctx context.Context, params *ListPublishedServicesParams, reqEditors ...RequestEditorFn) (*ListPublishedServicesResponse, error) {
+	rsp, err := c.ListPublishedServices(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListPublishedServicesResponse(rsp)
+}
+
 // GetQuotaWithResponse request returning *GetQuotaResponse
 func (c *ClientWithResponses) GetQuotaWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetQuotaResponse, error) {
 	rsp, err := c.GetQuota(ctx, reqEditors...)
@@ -27815,6 +29248,15 @@ func (c *ClientWithResponses) LookupSystemsWithResponse(ctx context.Context, par
 		return nil, err
 	}
 	return ParseLookupSystemsResponse(rsp)
+}
+
+// GetUsageWithResponse request returning *GetUsageResponse
+func (c *ClientWithResponses) GetUsageWithResponse(ctx context.Context, params *GetUsageParams, reqEditors ...RequestEditorFn) (*GetUsageResponse, error) {
+	rsp, err := c.GetUsage(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetUsageResponse(rsp)
 }
 
 // ValidateExperienceLocationWithBodyWithResponse request with arbitrary body returning *ValidateExperienceLocationResponse
@@ -27855,6 +29297,34 @@ func ParseListAgentsResponse(rsp *http.Response) (*ListAgentsResponse, error) {
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -27880,6 +29350,41 @@ func ParseListAgentPoolLabelQueueResponse(rsp *http.Response) (*ListAgentPoolLab
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -27907,6 +29412,20 @@ func ParseListPoolLabelUtilizationResponse(rsp *http.Response) (*ListPoolLabelUt
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
 	}
 
 	return response, nil
@@ -27932,6 +29451,34 @@ func ParseListAgentUtilizationResponse(rsp *http.Response) (*ListAgentUtilizatio
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -27959,6 +29506,34 @@ func ParseGetAgentResponse(rsp *http.Response) (*GetAgentResponse, error) {
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -27984,6 +29559,41 @@ func ParseArchiveAgentResponse(rsp *http.Response) (*ArchiveAgentResponse, error
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -28011,6 +29621,48 @@ func ParsePauseAgentResponse(rsp *http.Response) (*PauseAgentResponse, error) {
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -28036,6 +29688,20 @@ func ParseListAgentResultBranchesResponse(rsp *http.Response) (*ListAgentResultB
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -28063,6 +29729,41 @@ func ParseListAgentResultsResponse(rsp *http.Response) (*ListAgentResultsRespons
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -28088,6 +29789,41 @@ func ParseUnpauseAgentResponse(rsp *http.Response) (*UnpauseAgentResponse, error
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -28115,6 +29851,41 @@ func ParseGetAgentUtilizationResponse(rsp *http.Response) (*GetAgentUtilizationR
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -28140,6 +29911,13 @@ func ParseListBlueprintsResponse(rsp *http.Response) (*ListBlueprintsResponse, e
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
 
 	}
 
@@ -28167,6 +29945,20 @@ func ParseCreateBlueprintResponse(rsp *http.Response) (*CreateBlueprintResponse,
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
 	}
 
 	return response, nil
@@ -28193,6 +29985,20 @@ func ParseValidateBlueprintResponse(rsp *http.Response) (*ValidateBlueprintRespo
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
 	}
 
 	return response, nil
@@ -28209,6 +30015,23 @@ func ParseArchiveBlueprintResponse(rsp *http.Response) (*ArchiveBlueprintRespons
 	response := &ArchiveBlueprintResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -28235,6 +30058,20 @@ func ParseGetLatestBlueprintResponse(rsp *http.Response) (*GetLatestBlueprintRes
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -28251,6 +30088,23 @@ func ParseArchiveBlueprintVersionResponse(rsp *http.Response) (*ArchiveBlueprint
 	response := &ArchiveBlueprintVersionResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -28276,6 +30130,20 @@ func ParseGetBlueprintVersionResponse(rsp *http.Response) (*GetBlueprintVersionR
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -28303,6 +30171,20 @@ func ParseSearchBranchesResponse(rsp *http.Response) (*SearchBranchesResponse, e
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
 	}
 
 	return response, nil
@@ -28319,6 +30201,53 @@ func ParseHealthResponse(rsp *http.Response) (*HealthResponse, error) {
 	response := &HealthResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseListInstanceFamiliesResponse parses an HTTP response from a ListInstanceFamiliesWithResponse call
+func ParseListInstanceFamiliesResponse(rsp *http.Response) (*ListInstanceFamiliesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListInstanceFamiliesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ListInstanceFamiliesOutput
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -28344,6 +30273,34 @@ func ParseListPoolLabelsResponse(rsp *http.Response) (*ListPoolLabelsResponse, e
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -28371,6 +30328,34 @@ func ParseListProjectsResponse(rsp *http.Response) (*ListProjectsResponse, error
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -28397,6 +30382,48 @@ func ParseCreateProjectResponse(rsp *http.Response) (*CreateProjectResponse, err
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest AlreadyExists
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -28413,6 +30440,44 @@ func ParseArchiveProjectResponse(rsp *http.Response) (*ArchiveProjectResponse, e
 	response := &ArchiveProjectResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -28438,6 +30503,34 @@ func ParseGetProjectResponse(rsp *http.Response) (*GetProjectResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -28465,6 +30558,48 @@ func ParseUpdateProjectResponse(rsp *http.Response) (*UpdateProjectResponse, err
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -28490,6 +30625,20 @@ func ParseListAgentMarkdownHistoryResponse(rsp *http.Response) (*ListAgentMarkdo
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -28517,6 +30666,34 @@ func ParseListAssetsResponse(rsp *http.Response) (*ListAssetsResponse, error) {
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -28542,6 +30719,48 @@ func ParseCreateAssetResponse(rsp *http.Response) (*CreateAssetResponse, error) 
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest AlreadyExists
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -28569,6 +30788,34 @@ func ParseGetAssetResponse(rsp *http.Response) (*GetAssetResponse, error) {
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -28595,6 +30842,48 @@ func ParseUpdateAssetResponse(rsp *http.Response) (*UpdateAssetResponse, error) 
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -28611,6 +30900,44 @@ func ParseArchiveAssetResponse(rsp *http.Response) (*ArchiveAssetResponse, error
 	response := &ArchiveAssetResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -28637,6 +30964,27 @@ func ParseListBuildsForAssetResponse(rsp *http.Response) (*ListBuildsForAssetRes
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -28653,6 +31001,44 @@ func ParseRestoreAssetResponse(rsp *http.Response) (*RestoreAssetResponse, error
 	response := &RestoreAssetResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -28678,6 +31064,34 @@ func ParseListAssetRevisionsResponse(rsp *http.Response) (*ListAssetRevisionsRes
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -28705,6 +31119,48 @@ func ParseReviseAssetResponse(rsp *http.Response) (*ReviseAssetResponse, error) 
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -28730,6 +31186,34 @@ func ParseGetAssetRevisionResponse(rsp *http.Response) (*GetAssetRevisionRespons
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -28757,6 +31241,27 @@ func ParseListBuildsForAssetRevisionResponse(rsp *http.Response) (*ListBuildsFor
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -28782,6 +31287,27 @@ func ParseListBatchesResponse(rsp *http.Response) (*ListBatchesResponse, error) 
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -28809,6 +31335,34 @@ func ParseCreateBatchResponse(rsp *http.Response) (*CreateBatchResponse, error) 
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest InsufficientQuota
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -28834,6 +31388,27 @@ func ParseListAllJobsResponse(rsp *http.Response) (*ListAllJobsResponse, error) 
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -28861,6 +31436,20 @@ func ParseListBatchAccountsResponse(rsp *http.Response) (*ListBatchAccountsRespo
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -28886,6 +31475,34 @@ func ParseCreateLightBatchResponse(rsp *http.Response) (*CreateLightBatchRespons
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest InsufficientQuota
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -28913,6 +31530,34 @@ func ParseLookupLatestBatchByNameResponse(rsp *http.Response) (*LookupLatestBatc
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -28938,6 +31583,34 @@ func ParseGetBatchResponse(rsp *http.Response) (*GetBatchResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -28965,6 +31638,48 @@ func ParseUpdateBatchResponse(rsp *http.Response) (*UpdateBatchResponse, error) 
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -28983,6 +31698,44 @@ func ParseCancelBatchResponse(rsp *http.Response) (*CancelBatchResponse, error) 
 		HTTPResponse: rsp,
 	}
 
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	}
+
 	return response, nil
 }
 
@@ -28997,6 +31750,51 @@ func ParseCloseBatchResponse(rsp *http.Response) (*CloseBatchResponse, error) {
 	response := &CloseBatchResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -29022,6 +31820,34 @@ func ParseCompareBatchesResponse(rsp *http.Response) (*CompareBatchesResponse, e
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -29049,6 +31875,34 @@ func ParseListBatchErrorsResponse(rsp *http.Response) (*ListBatchErrorsResponse,
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -29074,6 +31928,41 @@ func ParseListJobsResponse(rsp *http.Response) (*ListJobsResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -29101,6 +31990,41 @@ func ParseCreateJobForBatchResponse(rsp *http.Response) (*CreateJobForBatchRespo
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -29126,6 +32050,34 @@ func ParseGetJobResponse(rsp *http.Response) (*GetJobResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -29153,6 +32105,48 @@ func ParseUpdateJobResponse(rsp *http.Response) (*UpdateJobResponse, error) {
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -29169,6 +32163,51 @@ func ParseCloseJobResponse(rsp *http.Response) (*CloseJobResponse, error) {
 	response := &CloseJobResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -29194,6 +32233,20 @@ func ParseGetContainerStatusResponse(rsp *http.Response) (*GetContainerStatusRes
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -29221,6 +32274,20 @@ func ParseListEventMetricsForJobResponse(rsp *http.Response) (*ListEventMetricsF
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -29246,6 +32313,20 @@ func ParseListEventTagsForJobResponse(rsp *http.Response) (*ListEventTagsForJobR
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -29273,6 +32354,20 @@ func ParseListEventsForJobResponse(rsp *http.Response) (*ListEventsForJobRespons
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -29298,6 +32393,20 @@ func ParseGetEventForJobResponse(rsp *http.Response) (*GetEventForJobResponse, e
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -29325,6 +32434,27 @@ func ParseUpdateEventResponse(rsp *http.Response) (*UpdateEventResponse, error) 
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -29341,6 +32471,23 @@ func ParseGetLogStreamResponse(rsp *http.Response) (*GetLogStreamResponse, error
 	response := &GetLogStreamResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -29366,6 +32513,34 @@ func ParseListJobLogsForJobResponse(rsp *http.Response) (*ListJobLogsForJobRespo
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -29393,6 +32568,48 @@ func ParseCreateJobLogResponse(rsp *http.Response) (*CreateJobLogResponse, error
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -29409,6 +32626,23 @@ func ParseDeleteJobLogResponse(rsp *http.Response) (*DeleteJobLogResponse, error
 	response := &DeleteJobLogResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -29434,6 +32668,34 @@ func ParseGetJobLogResponse(rsp *http.Response) (*GetJobLogResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -29461,6 +32723,20 @@ func ParseListMetricsForJobResponse(rsp *http.Response) (*ListMetricsForJobRespo
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -29486,6 +32762,20 @@ func ParseListMetricsForMetricIDsResponse(rsp *http.Response) (*ListMetricsForMe
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -29513,6 +32803,20 @@ func ParseListMetricsDataForMetricIDsResponse(rsp *http.Response) (*ListMetricsD
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -29538,6 +32842,20 @@ func ParseListTagsForJobMetricsResponse(rsp *http.Response) (*ListTagsForJobMetr
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -29565,6 +32883,20 @@ func ParseListMetricsDataForJobResponse(rsp *http.Response) (*ListMetricsDataFor
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -29590,6 +32922,20 @@ func ParseListMetricsDataForMetricsDataIDsResponse(rsp *http.Response) (*ListMet
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -29617,6 +32963,34 @@ func ParseListJobRunsResponse(rsp *http.Response) (*ListJobRunsResponse, error) 
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -29642,6 +33016,20 @@ func ParseGetJobUsageResponse(rsp *http.Response) (*GetJobUsageResponse, error) 
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -29669,6 +33057,34 @@ func ParseListBatchLogsForBatchResponse(rsp *http.Response) (*ListBatchLogsForBa
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -29695,6 +33111,20 @@ func ParseListBatchLogStreamsResponse(rsp *http.Response) (*ListBatchLogStreamsR
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -29711,6 +33141,23 @@ func ParseDeleteBatchLogResponse(rsp *http.Response) (*DeleteBatchLogResponse, e
 	response := &DeleteBatchLogResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -29736,6 +33183,34 @@ func ParseGetBatchLogResponse(rsp *http.Response) (*GetBatchLogResponse, error) 
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -29763,6 +33238,20 @@ func ParseListBatchMetricsResponse(rsp *http.Response) (*ListBatchMetricsRespons
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -29788,6 +33277,20 @@ func ParseListBatchMetricsForBatchMetricIDsResponse(rsp *http.Response) (*ListBa
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -29815,6 +33318,20 @@ func ParseListBatchMetricsDataForBatchMetricIDsResponse(rsp *http.Response) (*Li
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -29840,6 +33357,20 @@ func ParseListTagsForBatchMetricsResponse(rsp *http.Response) (*ListTagsForBatch
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -29867,6 +33398,20 @@ func ParseListBatchMetricsDataResponse(rsp *http.Response) (*ListBatchMetricsDat
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -29892,6 +33437,20 @@ func ParseListBatchMetricsDataForBatchMetricsDataIDsResponse(rsp *http.Response)
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -29919,6 +33478,48 @@ func ParseRerunBatchResponse(rsp *http.Response) (*RerunBatchResponse, error) {
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest RetryableConflict
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -29944,6 +33545,34 @@ func ParseListBatchRunsResponse(rsp *http.Response) (*ListBatchRunsResponse, err
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -29971,6 +33600,27 @@ func ParseGetBatchSuggestionsResponse(rsp *http.Response) (*GetBatchSuggestionsR
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -29996,6 +33646,20 @@ func ParseGetBatchUsageResponse(rsp *http.Response) (*GetBatchUsageResponse, err
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -30023,6 +33687,20 @@ func ParseGetBatchUsageTotalsResponse(rsp *http.Response) (*GetBatchUsageTotalsR
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -30048,6 +33726,34 @@ func ParseListBranchesForProjectResponse(rsp *http.Response) (*ListBranchesForPr
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -30075,6 +33781,48 @@ func ParseCreateBranchForProjectResponse(rsp *http.Response) (*CreateBranchForPr
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest AlreadyExists
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30091,6 +33839,44 @@ func ParseDeleteBranchForProjectResponse(rsp *http.Response) (*DeleteBranchForPr
 	response := &DeleteBranchForProjectResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30116,6 +33902,34 @@ func ParseGetBranchForProjectResponse(rsp *http.Response) (*GetBranchForProjectR
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -30143,6 +33957,34 @@ func ParseListBuildsForBranchesResponse(rsp *http.Response) (*ListBuildsForBranc
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30169,6 +34011,41 @@ func ParseCreateBuildForBranchResponse(rsp *http.Response) (*CreateBuildForBranc
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30185,6 +34062,44 @@ func ParseDeleteBuildForBranchResponse(rsp *http.Response) (*DeleteBuildForBranc
 	response := &DeleteBuildForBranchResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30210,6 +34125,34 @@ func ParseGetBuildForBranchResponse(rsp *http.Response) (*GetBuildForBranchRespo
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -30237,6 +34180,20 @@ func ParseListBatchesForBuildsResponse(rsp *http.Response) (*ListBatchesForBuild
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
 	}
 
 	return response, nil
@@ -30262,6 +34219,34 @@ func ParseListBuildsResponse(rsp *http.Response) (*ListBuildsResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -30289,6 +34274,20 @@ func ParseListBuildAccountsResponse(rsp *http.Response) (*ListBuildAccountsRespo
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -30314,6 +34313,34 @@ func ParseGetBuildResponse(rsp *http.Response) (*GetBuildResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -30341,6 +34368,48 @@ func ParseUpdateBuildResponse(rsp *http.Response) (*UpdateBuildResponse, error) 
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30357,6 +34426,44 @@ func ParseRemoveAssetsFromBuildResponse(rsp *http.Response) (*RemoveAssetsFromBu
 	response := &RemoveAssetsFromBuildResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30383,6 +34490,27 @@ func ParseListAssetsForBuildResponse(rsp *http.Response) (*ListAssetsForBuildRes
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30399,6 +34527,58 @@ func ParseAddAssetsToBuildResponse(rsp *http.Response) (*AddAssetsToBuildRespons
 	response := &AddAssetsToBuildResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30424,6 +34604,34 @@ func ParseListExperienceTagsResponse(rsp *http.Response) (*ListExperienceTagsRes
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -30451,6 +34659,48 @@ func ParseCreateExperienceTagResponse(rsp *http.Response) (*CreateExperienceTagR
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest AlreadyExists
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30469,6 +34719,51 @@ func ParseAddTagsToExperiencesResponse(rsp *http.Response) (*AddTagsToExperience
 		HTTPResponse: rsp,
 	}
 
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest AlreadyExists
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	}
+
 	return response, nil
 }
 
@@ -30483,6 +34778,44 @@ func ParseDeleteExperienceTagResponse(rsp *http.Response) (*DeleteExperienceTagR
 	response := &DeleteExperienceTagResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30508,6 +34841,34 @@ func ParseGetExperienceTagResponse(rsp *http.Response) (*GetExperienceTagRespons
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -30535,6 +34896,48 @@ func ParseUpdateExperienceTagResponse(rsp *http.Response) (*UpdateExperienceTagR
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30561,6 +34964,34 @@ func ParseListExperiencesWithExperienceTagResponse(rsp *http.Response) (*ListExp
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30579,6 +35010,44 @@ func ParseRemoveExperienceTagFromExperienceResponse(rsp *http.Response) (*Remove
 		HTTPResponse: rsp,
 	}
 
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	}
+
 	return response, nil
 }
 
@@ -30593,6 +35062,51 @@ func ParseAddExperienceTagToExperienceResponse(rsp *http.Response) (*AddExperien
 	response := &AddExperienceTagToExperienceResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest AlreadyExists
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30618,6 +35132,34 @@ func ParseListExperiencesResponse(rsp *http.Response) (*ListExperiencesResponse,
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -30645,6 +35187,48 @@ func ParseCreateExperienceResponse(rsp *http.Response) (*CreateExperienceRespons
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest AlreadyExists
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30670,6 +35254,41 @@ func ParseBulkArchiveExperiencesResponse(rsp *http.Response) (*BulkArchiveExperi
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -30697,6 +35316,27 @@ func ParseListExperienceCustomFieldsResponse(rsp *http.Response) (*ListExperienc
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30713,6 +35353,44 @@ func ParseArchiveExperienceResponse(rsp *http.Response) (*ArchiveExperienceRespo
 	response := &ArchiveExperienceResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30738,6 +35416,34 @@ func ParseGetExperienceResponse(rsp *http.Response) (*GetExperienceResponse, err
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -30765,6 +35471,48 @@ func ParseUpdateExperienceResponse(rsp *http.Response) (*UpdateExperienceRespons
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30790,6 +35538,41 @@ func ParseDebugExperienceResponse(rsp *http.Response) (*DebugExperienceResponse,
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -30817,6 +35600,34 @@ func ParseListExperienceTagsForExperienceResponse(rsp *http.Response) (*ListExpe
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30843,6 +35654,27 @@ func ParseGetExperienceFileUrlResponse(rsp *http.Response) (*GetExperienceFileUr
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -30859,6 +35691,44 @@ func ParseRestoreExperienceResponse(rsp *http.Response) (*RestoreExperienceRespo
 	response := &RestoreExperienceResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30884,6 +35754,34 @@ func ParseGetSystemsForExperienceResponse(rsp *http.Response) (*GetSystemsForExp
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -30911,6 +35809,34 @@ func ParseGetLogByIDResponse(rsp *http.Response) (*GetLogByIDResponse, error) {
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30936,6 +35862,34 @@ func ParseListMetricsBuildsResponse(rsp *http.Response) (*ListMetricsBuildsRespo
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -30963,6 +35917,48 @@ func ParseCreateMetricsBuildResponse(rsp *http.Response) (*CreateMetricsBuildRes
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest AlreadyExists
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -30988,6 +35984,34 @@ func ParseGetMetricsBuildResponse(rsp *http.Response) (*GetMetricsBuildResponse,
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -31015,6 +36039,34 @@ func ParseGetSystemsForMetricsBuildResponse(rsp *http.Response) (*GetSystemsForM
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -31040,6 +36092,34 @@ func ParseListServiceProfilesResponse(rsp *http.Response) (*ListServiceProfilesR
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -31067,31 +36147,12 @@ func ParseListReportsResponse(rsp *http.Response) (*ListReportsResponse, error) 
 		}
 		response.JSON200 = &dest
 
-	}
-
-	return response, nil
-}
-
-// ParseCreateReportResponse parses an HTTP response from a CreateReportWithResponse call
-func ParseCreateReportResponse(rsp *http.Response) (*CreateReportResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &CreateReportResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
-		var dest Report
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
-		response.JSON201 = &dest
+		response.JSON401 = &dest
 
 	}
 
@@ -31119,6 +36180,20 @@ func ParseListReportAccountsResponse(rsp *http.Response) (*ListReportAccountsRes
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -31144,6 +36219,20 @@ func ParseGetReportResponse(rsp *http.Response) (*GetReportResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -31171,6 +36260,20 @@ func ParseListLogsForReportResponse(rsp *http.Response) (*ListLogsForReportRespo
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -31196,6 +36299,20 @@ func ParseGetReportLogResponse(rsp *http.Response) (*GetReportLogResponse, error
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -31223,6 +36340,20 @@ func ParseListReportMetricsResponse(rsp *http.Response) (*ListReportMetricsRespo
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -31248,6 +36379,20 @@ func ParseListReportMetricsForReportMetricIDsResponse(rsp *http.Response) (*List
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -31275,6 +36420,20 @@ func ParseListReportMetricsDataForReportMetricIDsResponse(rsp *http.Response) (*
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -31300,6 +36459,20 @@ func ParseListTagsForReportMetricsResponse(rsp *http.Response) (*ListTagsForRepo
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -31327,6 +36500,20 @@ func ParseListReportMetricsDataResponse(rsp *http.Response) (*ListReportMetricsD
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -31352,6 +36539,20 @@ func ParseListReportMetricsDataForReportMetricsDataIDsResponse(rsp *http.Respons
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -31379,6 +36580,34 @@ func ParseListTestSuitesResponse(rsp *http.Response) (*ListTestSuitesResponse, e
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -31405,6 +36634,48 @@ func ParseCreateTestSuiteResponse(rsp *http.Response) (*CreateTestSuiteResponse,
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest AlreadyExists
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -31421,6 +36692,44 @@ func ParseAddTestSuitesToExperiencesResponse(rsp *http.Response) (*AddTestSuites
 	response := &AddTestSuitesToExperiencesResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -31465,6 +36774,44 @@ func ParseArchiveTestSuiteResponse(rsp *http.Response) (*ArchiveTestSuiteRespons
 		HTTPResponse: rsp,
 	}
 
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	}
+
 	return response, nil
 }
 
@@ -31488,6 +36835,34 @@ func ParseGetTestSuiteResponse(rsp *http.Response) (*GetTestSuiteResponse, error
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -31515,6 +36890,41 @@ func ParseReviseTestSuiteResponse(rsp *http.Response) (*ReviseTestSuiteResponse,
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -31540,6 +36950,41 @@ func ParseAddExperiencesToTestSuiteResponse(rsp *http.Response) (*AddExperiences
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -31567,6 +37012,27 @@ func ParseListBatchesForTestSuiteResponse(rsp *http.Response) (*ListBatchesForTe
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -31592,6 +37058,34 @@ func ParseCreateBatchForTestSuiteResponse(rsp *http.Response) (*CreateBatchForTe
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest InsufficientQuota
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -31619,6 +37113,41 @@ func ParseRemoveExperiencesFromTestSuiteResponse(rsp *http.Response) (*RemoveExp
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -31635,6 +37164,44 @@ func ParseRestoreTestSuiteResponse(rsp *http.Response) (*RestoreTestSuiteRespons
 	response := &RestoreTestSuiteResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -31660,6 +37227,34 @@ func ParseListTestSuiteRevisionsResponse(rsp *http.Response) (*ListTestSuiteRevi
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -31687,6 +37282,34 @@ func ParseGetTestSuiteRevisionResponse(rsp *http.Response) (*GetTestSuiteRevisio
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -31712,6 +37335,27 @@ func ParseListBatchesForTestSuiteRevisionResponse(rsp *http.Response) (*ListBatc
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -31739,6 +37383,34 @@ func ParseCreateBatchForTestSuiteRevisionResponse(rsp *http.Response) (*CreateBa
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest InsufficientQuota
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -31764,6 +37436,20 @@ func ParseListParameterSweepsResponse(rsp *http.Response) (*ListParameterSweepsR
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
 
 	}
 
@@ -31791,6 +37477,41 @@ func ParseCreateParameterSweepResponse(rsp *http.Response) (*CreateParameterSwee
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -31816,6 +37537,20 @@ func ParseListSweepAccountsResponse(rsp *http.Response) (*ListSweepAccountsRespo
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -31843,6 +37578,20 @@ func ParseGetParameterSweepResponse(rsp *http.Response) (*GetParameterSweepRespo
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -31859,6 +37608,23 @@ func ParseCancelParameterSweepResponse(rsp *http.Response) (*CancelParameterSwee
 	response := &CancelParameterSweepResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
 	}
 
 	return response, nil
@@ -31884,6 +37650,34 @@ func ParseListSystemsResponse(rsp *http.Response) (*ListSystemsResponse, error) 
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -31911,6 +37705,48 @@ func ParseCreateSystemResponse(rsp *http.Response) (*CreateSystemResponse, error
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest AlreadyExists
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -31929,6 +37765,51 @@ func ParseAddSystemsToExperiencesResponse(rsp *http.Response) (*AddSystemsToExpe
 		HTTPResponse: rsp,
 	}
 
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest AlreadyExists
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	}
+
 	return response, nil
 }
 
@@ -31945,6 +37826,51 @@ func ParseRemoveSystemsFromExperiencesResponse(rsp *http.Response) (*RemoveSyste
 		HTTPResponse: rsp,
 	}
 
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest AlreadyExists
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	}
+
 	return response, nil
 }
 
@@ -31959,6 +37885,44 @@ func ParseArchiveSystemResponse(rsp *http.Response) (*ArchiveSystemResponse, err
 	response := &ArchiveSystemResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -31984,6 +37948,34 @@ func ParseGetSystemResponse(rsp *http.Response) (*GetSystemResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -32011,6 +38003,48 @@ func ParseUpdateSystemResponse(rsp *http.Response) (*UpdateSystemResponse, error
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -32036,6 +38070,34 @@ func ParseListBuildsForSystemResponse(rsp *http.Response) (*ListBuildsForSystemR
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -32063,6 +38125,41 @@ func ParseCreateBuildForSystemResponse(rsp *http.Response) (*CreateBuildForSyste
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -32088,6 +38185,34 @@ func ParseGetBuildForSystemResponse(rsp *http.Response) (*GetBuildForSystemRespo
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -32115,6 +38240,34 @@ func ParseListExperiencesForSystemResponse(rsp *http.Response) (*ListExperiences
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -32133,6 +38286,44 @@ func ParseRemoveSystemFromExperienceResponse(rsp *http.Response) (*RemoveSystemF
 		HTTPResponse: rsp,
 	}
 
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	}
+
 	return response, nil
 }
 
@@ -32147,6 +38338,51 @@ func ParseAddSystemToExperienceResponse(rsp *http.Response) (*AddSystemToExperie
 	response := &AddSystemToExperienceResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest AlreadyExists
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -32165,6 +38401,44 @@ func ParseRemoveSystemFromMetricsBuildResponse(rsp *http.Response) (*RemoveSyste
 		HTTPResponse: rsp,
 	}
 
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	}
+
 	return response, nil
 }
 
@@ -32179,6 +38453,51 @@ func ParseAddSystemToMetricsBuildResponse(rsp *http.Response) (*AddSystemToMetri
 	response := &AddSystemToMetricsBuildResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest AlreadyExists
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -32204,6 +38523,41 @@ func ParseListWorkflowsResponse(rsp *http.Response) (*ListWorkflowsResponse, err
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -32231,6 +38585,48 @@ func ParseCreateWorkflowResponse(rsp *http.Response) (*CreateWorkflowResponse, e
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest AlreadyExists
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -32256,6 +38652,34 @@ func ParseGetWorkflowResponse(rsp *http.Response) (*GetWorkflowResponse, error) 
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -32283,6 +38707,48 @@ func ParseUpdateWorkflowResponse(rsp *http.Response) (*UpdateWorkflowResponse, e
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -32308,6 +38774,41 @@ func ParseListWorkflowRunsResponse(rsp *http.Response) (*ListWorkflowRunsRespons
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -32335,6 +38836,48 @@ func ParseCreateWorkflowRunResponse(rsp *http.Response) (*CreateWorkflowRunRespo
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -32361,6 +38904,41 @@ func ParseGetWorkflowRunResponse(rsp *http.Response) (*GetWorkflowRunResponse, e
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -32377,6 +38955,51 @@ func ParseDeleteWorkflowSuitesResponse(rsp *http.Response) (*DeleteWorkflowSuite
 	response := &DeleteWorkflowSuitesResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -32402,6 +39025,34 @@ func ParseListWorkflowSuitesResponse(rsp *http.Response) (*ListWorkflowSuitesRes
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -32429,6 +39080,48 @@ func ParseUpdateWorkflowSuitesResponse(rsp *http.Response) (*UpdateWorkflowSuite
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	}
 
 	return response, nil
@@ -32454,6 +39147,55 @@ func ParseCreateWorkflowSuitesResponse(rsp *http.Response) (*CreateWorkflowSuite
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -32481,6 +39223,67 @@ func ParseGetWorkflowSuiteResponse(rsp *http.Response) (*GetWorkflowSuiteRespons
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListPublishedServicesResponse parses an HTTP response from a ListPublishedServicesWithResponse call
+func ParseListPublishedServicesResponse(rsp *http.Response) (*ListPublishedServicesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListPublishedServicesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ListPublishedServicesOutput
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
 	}
 
 	return response, nil
@@ -32506,6 +39309,27 @@ func ParseGetQuotaResponse(rsp *http.Response) (*GetQuotaResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 
@@ -32533,6 +39357,20 @@ func ParseLookupTestSuitesResponse(rsp *http.Response) (*LookupTestSuitesRespons
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
 	}
 
 	return response, nil
@@ -32559,6 +39397,60 @@ func ParseLookupSystemsResponse(rsp *http.Response) (*LookupSystemsResponse, err
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetUsageResponse parses an HTTP response from a GetUsageWithResponse call
+func ParseGetUsageResponse(rsp *http.Response) (*GetUsageResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetUsageResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest UsageOutput
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
 	}
 
 	return response, nil
@@ -32584,6 +39476,41 @@ func ParseValidateExperienceLocationResponse(rsp *http.Response) (*ValidateExper
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest OrgSuspended
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest TooManyRequests
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
 
 	}
 

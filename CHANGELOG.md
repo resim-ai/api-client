@@ -2,6 +2,10 @@
 
 ## ReSim CLI
 
+### v1.4.2 - December 7, 2026
+
+- `experience-tags list` and `experience-tags list-experiences` no longer exit with an error when the API returns an empty page of results. A project with no tags, or a tag with no experiences, prints a message and exits 0. Results whose last page comes back empty are printed in full instead of being discarded. (#252)
+
 ### v1.4.1 - November 18, 2026
 
 - `batch supervise`, `workflows runs supervise` and `batch rerun` wait up to 15 minutes, rather than one minute, for a finished batch to finish cleaning up before it can be rerun. Supervise no longer gives up on a rerun with `max retries reached` when cleanup is slow. (#248)

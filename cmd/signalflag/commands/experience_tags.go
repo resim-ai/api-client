@@ -123,14 +123,21 @@ func listExperienceTags(ccmd *cobra.Command, args []string) {
 		}
 		ValidateResponse(http.StatusOK, "failed to list experience tags", response.HTTPResponse, response.Body)
 
-		pageToken = response.JSON200.NextPageToken
-		if response.JSON200 == nil || len(*response.JSON200.ExperienceTags) == 0 {
-			log.Fatal("no experience tags")
+		if response.JSON200 == nil {
+			log.Fatal("empty response")
+		}
+		// A full page always carries a next token, so the final page may be empty.
+		if response.JSON200.ExperienceTags == nil || len(*response.JSON200.ExperienceTags) == 0 {
+			break
 		}
 		experienceTags = append(experienceTags, *response.JSON200.ExperienceTags...)
+		pageToken = response.JSON200.NextPageToken
 		if pageToken == nil || *pageToken == "" {
 			break
 		}
+	}
+	if len(experienceTags) == 0 {
+		log.Fatal("no experience tags")
 	}
 
 	OutputJson(experienceTags)
@@ -162,14 +169,21 @@ func listExperiencesWithTag(ccmd *cobra.Command, args []string) {
 		}
 		ValidateResponse(http.StatusOK, "failed to list experiences", response.HTTPResponse, response.Body)
 
-		pageToken = response.JSON200.NextPageToken
-		if response.JSON200 == nil || len(*response.JSON200.Experiences) == 0 {
-			log.Fatal("no experiences in tag ", experienceTagName)
+		if response.JSON200 == nil {
+			log.Fatal("empty response")
+		}
+		// A full page always carries a next token, so the final page may be empty.
+		if response.JSON200.Experiences == nil || len(*response.JSON200.Experiences) == 0 {
+			break
 		}
 		experiences = append(experiences, *response.JSON200.Experiences...)
+		pageToken = response.JSON200.NextPageToken
 		if pageToken == nil || *pageToken == "" {
 			break
 		}
+	}
+	if len(experiences) == 0 {
+		log.Fatal("no experiences in tag ", experienceTagName)
 	}
 
 	OutputJson(experiences)

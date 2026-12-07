@@ -4,7 +4,7 @@
 
 ### v1.4.2 - December 7, 2026
 
-- `experience-tags list` and `experience-tags list-experiences` print all results when the count is a multiple of 100, where they previously exited with an error and printed nothing. With no results, they print a message and exit successfully, like other list commands. (#252)
+- `experience-tags list` and `experience-tags list-experiences` no longer exit with an error when the API returns an empty page of results. A project with no tags, or a tag with no experiences, prints a message and exits 0. Results whose last page comes back empty are printed in full instead of being discarded. (#252)
 
 ### v1.4.1 - November 18, 2026
 

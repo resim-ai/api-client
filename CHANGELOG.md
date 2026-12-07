@@ -4,7 +4,7 @@
 
 ### v1.4.2 - December 7, 2026
 
-- `experience-tags list` and `experience-tags list-experiences` print all results when the count is a multiple of 100. They previously exited with an error and printed nothing. (#PR)
+- `experience-tags list` and `experience-tags list-experiences` print all results when the count is a multiple of 100. They previously exited with an error and printed nothing. (#252)
 
 ### v1.4.1 - November 18, 2026
 

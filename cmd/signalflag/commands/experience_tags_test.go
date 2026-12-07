@@ -104,3 +104,16 @@ func (s *CommandsSuite) TestListExperiencesWithTagEmptyFinalPage() {
 	s.Len(got, 100)
 	s.Equal(experiences[0].ExperienceID, got[0].ExperienceID)
 }
+
+func (s *CommandsSuite) TestListExperienceTagsNone() {
+	viper.Reset()
+	defer viper.Reset()
+	projectID := uuid.New()
+	viper.Set(experienceTagProjectKey, projectID.String())
+	s.mockClient.On("GetProjectWithResponse", matchContext, projectID).Return(okProject(projectID), nil)
+	s.mockClient.On("ListExperienceTagsWithResponse", matchContext, projectID, matchPageToken(nil)).
+		Return(tagsPage([]api.ExperienceTag{}, nil), nil)
+
+	out := captureStdout(s, func() { listExperienceTags(nil, nil) })
+	s.Equal("no experience tags\n", out)
+}

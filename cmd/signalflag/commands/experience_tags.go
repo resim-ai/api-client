@@ -137,7 +137,8 @@ func listExperienceTags(ccmd *cobra.Command, args []string) {
 		}
 	}
 	if len(experienceTags) == 0 {
-		log.Fatal("no experience tags")
+		fmt.Println("no experience tags")
+		return
 	}
 
 	OutputJson(experienceTags)
@@ -183,7 +184,8 @@ func listExperiencesWithTag(ccmd *cobra.Command, args []string) {
 		}
 	}
 	if len(experiences) == 0 {
-		log.Fatal("no experiences in tag ", experienceTagName)
+		fmt.Println("no experiences in tag", experienceTagName)
+		return
 	}
 
 	OutputJson(experiences)

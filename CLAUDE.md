@@ -50,7 +50,7 @@ Uses **gh** — `git push -u origin <branch>` then `gh pr create`; a large chang
 
 ## Writing conventions
 
-Shared across ReSim repos. Full policies: `resim-orient` → Code Comments, Never Post Comments Unsolicited; `/comment-audit` sweeps a branch.
+Shared across SignalFlag repos. Full policies: `resim-orient` → Code Comments, Never Post Comments Unsolicited; `/comment-audit` sweeps a branch.
 
 ### Length
 

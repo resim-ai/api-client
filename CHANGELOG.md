@@ -2,6 +2,10 @@
 
 ## ReSim CLI
 
+### v1.4.3 - December 18, 2026
+
+- Looking up a branch by name picks the same-named branch with the most recent build, the one the API and `metrics sync` also pick, so a batch and its metrics config land on the same branch when a project has duplicate names. The lookup also filters by name instead of listing every branch in the project. (#254)
+
 ### v1.4.2 - December 7, 2026
 
 - `experience-tags list` and `experience-tags list-experiences` no longer exit with an error when the API returns an empty page of results. A project with no tags, or a tag with no experiences, prints a message and exits 0. Results whose last page comes back empty are printed in full instead of being discarded. (#252)

@@ -4,7 +4,7 @@
 
 ### v1.4.3 - December 18, 2026
 
-- Looking up a branch by name picks the same-named branch with the most recent build, the one the API and `metrics sync` also pick, so a batch and its metrics config land on the same branch when a project has duplicate names. The lookup also filters by name instead of listing every branch in the project.
+- Looking up a branch by name picks the same-named branch with the most recent build, the one the API and `metrics sync` also pick, so a batch and its metrics config land on the same branch when a project has duplicate names. The lookup also filters by name instead of listing every branch in the project. (#254)
 
 ### v1.4.2 - December 7, 2026
 

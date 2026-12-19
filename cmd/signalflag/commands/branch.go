@@ -164,14 +164,17 @@ func checkBranchID(client api.ClientWithResponsesInterface, projectID uuid.UUID,
 	// If we're here then either the identifier is not a UUID or the UUID was not
 	// found. Users could choose to name branches with UUIDs so regardless of how
 	// we got here we now search for identifier as a string name.
+	// Branch names aren't unique: ordering by activity takes the same-named branch with the
+	// latest build, which is the one the API and metrics sync pick too.
 	var pageToken *string = nil
 pageLoop:
 	for {
 		response, err := client.ListBranchesForProjectWithResponse(
 			context.Background(), projectID, &api.ListBranchesForProjectParams{
+				Name:      Ptr(identifier),
 				PageSize:  Ptr(100),
 				PageToken: pageToken,
-				OrderBy:   Ptr(api.ListBranchesForProjectParamsOrderByTimestamp),
+				OrderBy:   Ptr(api.ListBranchesForProjectParamsOrderByActivity),
 			})
 		if err != nil {
 			log.Fatal("failed to list branches:", err)
